@@ -63,7 +63,8 @@ write until the command carries `SANITY_WRITE_ACK=1`.
 
 Book recommendations and email callback requests send notifications through
 [Resend](https://resend.com/docs/api-reference/emails/send-email) to
-`hamishapps@gmail.com`. Set runtime environment variables in Netlify:
+`hamishapps@gmail.com`. Set runtime environment variables in Netlify, and the
+matching SSM parameters on AWS (see `infra/README.md`):
 `RESEND_API_KEY` (a sending key) and `NOTIFICATION_FROM` (for example,
 `Hamish's website <notifications@hamishburke.dev>`). The sender's domain must
 be enabled for sending in Resend. Keep the API key out of source control.
@@ -77,10 +78,8 @@ purged, so wait several minutes and run a second deploy as described in
 `AGENTS.md`.
 
 A contact request sets the notification's reply address to the visitor's email,
-so replying in Gmail reaches them. The site does not store callback addresses
-in Blobs. Book recommendations remain in the existing store and `/stats`.
-A failed delivery shows the existing error state; a recommendation remains
-stored, and a retry can create a second record. Outside Netlify, submissions
+so replying in Gmail reaches them. Nothing is stored: the email is the record.
+A failed delivery shows the existing error state. Without the key, submissions
 report unavailable rather than pretending to send. Unit tests exercise delivery
-with simulated Blobs and Resend responses; a live inbox check needs a deployed
-site with the runtime variables set.
+with simulated Resend responses; a live inbox check needs a deployed site with
+the runtime variables set.

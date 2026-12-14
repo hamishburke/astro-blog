@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { POST as recommend } from '../src/pages/api/recommend';
-import { POST as contact } from '../src/pages/api/contact';
+import { handleContact, handleRecommend } from '../src/server/forms';
 import { sendNotification } from '../src/server/email';
 
-/** Exercise the real routes and the Resend request with no external writes. */
+const recommend = ({ request }: { request: Request }) => handleRecommend(request);
+const contact = ({ request }: { request: Request }) => handleContact(request);
+
+/** Exercise the real handlers and the Resend request with no external writes. */
 test('notifications reach Hamish as plain text, and a Resend failure is reported', async (t) => {
   const previous = { key: process.env.RESEND_API_KEY, from: process.env.NOTIFICATION_FROM };
   process.env.RESEND_API_KEY = 'test-resend-key';

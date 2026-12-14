@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { POST } from '../src/pages/api/contact';
+import { handleContact } from '../src/server/forms';
+
+const POST = ({ request }: { request: Request }) => handleContact(request);
 import { cleanContactEmail } from '../src/server/contact';
 
 function post(body: string, headers: Record<string, string> = {}): Promise<Response> {

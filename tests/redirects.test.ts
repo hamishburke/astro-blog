@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { REDIRECTS } from '../infra/redirects';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -58,6 +59,27 @@ test('every site-relative target exists in the build', { skip }, () => {
     assert(
       candidates.some((candidate) => existsSync(join(dist, candidate))),
       `${rule.from} -> ${rule.to} is not in the build`,
+    );
+  }
+});
+
+test('the AWS redirect table matches every path rule in netlify.toml', () => {
+  const fromToml = Object.fromEntries(
+    rules()
+      .filter((rule) => rule.from.startsWith('/'))
+      .map((rule) => [rule.from, rule.status === 410 ? { status: 410 } : { to: rule.to, status: rule.status }]),
+  );
+  assert.deepEqual(REDIRECTS, fromToml);
+});
+
+test('every AWS redirect target exists in the build', { skip }, () => {
+  for (const [from, rule] of Object.entries(REDIRECTS)) {
+    if (!rule.to) continue;
+    const clean = rule.to.split('?')[0]!;
+    const candidates = [`${clean}.html`, join(clean, 'index.html'), clean === '/' ? 'index.html' : clean];
+    assert(
+      candidates.some((candidate) => existsSync(join(dist, candidate))),
+      `${from} -> ${rule.to} is not in the build`,
     );
   }
 });

@@ -15,13 +15,12 @@ Success is observable: `curl -sI https://hamishburke.com/work` answers 200 with 
 - [x] (14/12/2026 17:45 NZDT) Read both repositories and chose a first hosting shape (superseded, see Decision Log).
 - [x] (14/12/2026 17:55 NZDT) Reviewed every request-time route at Hamish's request to keep it simple.
 - [x] (14/12/2026 17:50 NZDT) Hamish decided: keep the contact and book recommendation forms as real forms, cut everything else, remove Umami.
-- [ ] Milestone 1: `hosting-infra` learns `file` routing, a redirect table, markdown negotiation and extra headers.
-- [ ] Milestone 2: remove the six cut routes, the insights job and Umami; make the two `sent` pages static.
-- [ ] Milestone 3: static site deployed to CloudFront by GitHub Actions, checked on its `*.cloudfront.net` address.
-- [ ] Milestone 4: the forms function on Lambda, behind the same distribution at `/api/*`.
-- [ ] Milestone 5: Sanity publish triggers a delayed build and deploy.
-- [ ] Milestone 6: DNS cutover and Netlify switched off.
-
+- [x] (14/12/2026 18:30 NZDT) Milestone 1 written: `hosting-infra` branch `claude/project-thread-c6wvvz`, commit `9dc021b`, 29 tests passing. Needs merging with a merge commit and tagging `v0.2.0`.
+- [x] (14/12/2026 18:30 NZDT) Milestone 2 written: cut routes, Umami and the insights job removed; sent and failed pages prerendered; privacy page rewritten.
+- [x] (14/12/2026 18:30 NZDT) Milestones 3 and 4 written: `infra/` CDK app (`BlogCertificate`, `BlogSite` with the forms Lambda), `.github/workflows/deploy-aws.yml`. Synthesised and tested locally; not deployed.
+- [x] (14/12/2026 18:30 NZDT) Milestone 5 written as runbook steps (Sanity webhook to `repository_dispatch`) and handled by the deploy workflow.
+- [ ] Hamish runs `infra/README.md` steps 0 to 10 (deploy, DNS cutover).
+- [ ] Milestone 6 clean-up: after Netlify is switched off, merge the Netlify clean-up PR.
 
 ## Surprises & Discoveries
 
@@ -76,7 +75,12 @@ Success is observable: `curl -sI https://hamishburke.com/work` answers 200 with 
 
 ## Outcomes & Retrospective
 
-Nothing implemented yet.
+14/12/2026: everything that can be done without AWS credentials is written and
+tested. The ordered deploy and cutover steps are in `infra/README.md`. Two
+discoveries changed the code rather than the plan: the forms' origin check now
+accepts `SITE_URL` (behind CloudFront the request URL is the Lambda's), and a
+new-account Lambda concurrency limit of 10 forbids reserving any, so the cap is
+a context flag (`-c formsConcurrency=0`).
 
 
 ## Context and Orientation

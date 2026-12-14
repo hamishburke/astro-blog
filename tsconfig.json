@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "studio", "node_modules", "docs"],
+  "exclude": ["dist", "studio", "node_modules", "docs", "infra/node_modules", "infra/cdk.out", "infra/bin", "infra/lib", "infra/test", "infra/functions/forms.ts"],
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {

@@ -41,11 +41,12 @@ building to get the whole suite.
 (`qnuj1c4o`, also in `netlify.toml` and CI). Defaults: `SANITY_DATASET=production`,
 `SANITY_API_VERSION=2024-01-01`.
 
-`INSIGHTS_TOKEN` gates the private `/stats` page; without it the page returns
-503 rather than falling open. `CAL_WEBHOOK_SECRET` and `RATE_LIMIT_SALT` gate the
-webhook and the rate limiter. All three are set in Netlify, read through
-`src/server/secrets.ts` from `process.env` rather than `astro:env/server` so the
-route tests can import the modules under `tsx`.
+`RESEND_API_KEY` and `NOTIFICATION_FROM` are the only runtime secrets, used by
+the two form handlers. They are set in Netlify, and on AWS they live in SSM
+Parameter Store (`/hamishburke/resend-api-key`, `/hamishburke/notification-from`)
+where the forms Lambda reads them. Both are read through `src/server/secrets.ts`
+from `process.env` rather than `astro:env/server` so the tests can import the
+modules under `tsx`.
 
 `SANITY_API_TOKEN` is only for the local migration script, and needs write access.
 
@@ -53,21 +54,41 @@ CI (`.github/workflows/ci.yml`) runs the tests, the build, the tests again, knip
 and the Studio build on Node 22 and pnpm 10 with the three Sanity variables set.
 A failure that only reproduces locally is usually a version or env mismatch.
 
-Config files: `astro.config.ts`, `sanity.config.ts` (in `studio/`), `netlify.toml`.
+`.github/workflows/deploy-aws.yml` builds and uploads to the AWS bucket on a push
+to `main`, by hand, and on a Sanity publish (after a five-minute wait). It skips
+itself until the `AWS_SITE_BUCKET` repository variable exists.
+
+Config files: `astro.config.ts`, `sanity.config.ts` (in `studio/`), `netlify.toml`,
+`infra/` (the CDK app; see `infra/README.md`).
+
+## Hosting (mid-migration, December 2026)
+
+The site is moving from Netlify to AWS (S3 and CloudFront through the
+`hosting-infra` package, plus one Lambda for the forms). The plan is
+`docs/exec-plans/2026-12-14-aws-hosting.md` and the deploy steps are in
+`infra/README.md`. Until the DNS switch, both deploy from `main`, so the
+legacy redirects exist twice: `netlify.toml` for Netlify and `infra/redirects.ts`
+for CloudFront, and `tests/redirects.test.ts` fails if they disagree. Change both
+together. `infra/` is its own npm package outside the pnpm workspace because
+`hosting-infra` is a private GitHub dependency CI cannot install.
 
 ## Rendering model (read this before touching a route)
 
 `output: 'static'` with the Netlify adapter; every content route is baked to HTML
 at build time from Sanity. `build: { format: 'file' }` and
 `trailingSlash: 'never'`. Request-time inputs do not exist on a prerendered page.
-The only server routes are the ones exporting `prerender = false`:
-`api/collect.ts`, `api/recommend.ts`, `api/contact.ts`, `api/cal-webhook.ts`,
-`reading/sent.astro`, `contact/sent.astro` and `stats.astro`.
+The only server routes are `api/contact.ts` and `api/recommend.ts`, thin
+wrappers over `src/server/forms.ts`. On AWS the same handlers run in
+`infra/functions/forms.ts` behind CloudFront at `/api/*`. Their no-script
+landing pages (`/contact/sent`, `/contact/failed`, `/reading/sent`,
+`/reading/failed`) are prerendered. There is no analytics, no stored submission
+and no scheduled job.
 
-Content negotiation is the one request-time behaviour above the build:
-`netlify/edge-functions/markdown.ts` serves the `.md` twin that
-`scripts/build-markdown.ts` wrote beside each page when a request asks for
-`text/markdown`, and passes everything else through untouched.
+Content negotiation is the one request-time behaviour above the build: when a
+request asks for `text/markdown`, the `.md` twin that `scripts/build-markdown.ts`
+wrote beside each page is served instead. On Netlify that is
+`netlify/edge-functions/markdown.ts`; on CloudFront it is the `StaticSite` edge
+function (`markdownNegotiation: true` in `infra/lib/blog-stack.ts`).
 
 `ARCHITECTURE.md` is the authoritative description of the layers and the
 invariants. Read it before anything structural; the short version is below.
@@ -167,11 +188,9 @@ in `docs/exec-plans/`, finished ones under `completed/`.
   hook blocks the write until the command carries `SANITY_WRITE_ACK=1`.
 - The dev server caches the Sanity client at module scope. After changing
   page-copy singletons, restart `pnpm run dev`; a browser reload is not enough.
-- `netlify/functions/session-insights.mts` calls Anthropic at 15:00 UTC nightly.
-  Its schedule is in its own `config` export, not in `netlify.toml`. If you
-  change the model or the request shape, check the installed SDK accepts the
-  parameters rather than assuming; the current call uses `thinking: { type:
-  'adaptive' }`, `betas` and `fallbacks`.
+- On CloudFront, every 403 and 404 from any origin, the forms Lambda included,
+  is replaced by the HTML 404 page. The form handlers must never answer 403 or
+  404; a wrong origin is a 400 for that reason.
 - The markdown twins only exist after a build, and the Netlify CLI does not run
   edge functions in this repo (`netlify dev` and `netlify serve` both fall back
   to a plain static server that never invokes them). Content negotiation

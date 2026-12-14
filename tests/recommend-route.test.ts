@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { POST } from '../src/pages/api/recommend';
+import { handleRecommend } from '../src/server/forms';
+
+const POST = ({ request }: { request: Request }) => handleRecommend(request);
 
 function post(body: string): Promise<Response> {
   return POST({ request: new Request('https://hamishburke.com/api/recommend', { method: 'POST', body }) });
