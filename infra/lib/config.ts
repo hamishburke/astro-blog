@@ -2,7 +2,10 @@
 export const SITE = {
   name: 'hamishburke',
   domains: ['hamishburke.com', 'www.hamishburke.com'],
-  github: { owner: 'hamishburke', repo: 'astro-blog' },
+  // GitHub's OIDC subject carries the permanent owner and repository ids, and the
+  // deploy role trusts that exact string. Read it back with:
+  //   gh api repos/hamishburke/astro-blog/actions/oidc/customization/sub
+  github: { owner: 'hamishburke@21288505', repo: 'astro-blog@1030017861' },
   tags: { client: 'Hamish', project: 'hamishburke' },
 } as const;
 
