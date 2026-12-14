@@ -12,6 +12,7 @@
 - Close mobile navigation on outside focus without stealing it. Verified menu link to All at 390px, including screenshots; 208 tests pass (f149976).
 - Defer both homepage clips until playback. At 1366x850 initial teaser requests fell from four to one (two MP4s to zero, two WebPs to one; poster transfers 97,832 to 70,738 bytes). Scrolling played The City while the other video remained unloaded (b4ab236).
 - Compare publication instants instead of ISO strings across writing, fallback related links and the combined feed. Covered a UTC+13 date boundary; 209 tests pass (c62603d).
+- Offer 400px work covers, preserving small originals. Chrome selected them for the first three 348px-wide cards at 390px DPR 1. CDN payloads with AVIF/WebP accepted: 73,041 → 41,844 bytes; gzipped work HTML 30,836 → 31,114 bytes (f1a4061).
 
 ### Considered and rejected
 

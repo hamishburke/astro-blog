@@ -43,6 +43,20 @@ function postForm(title: string): Promise<Response> {
   });
 }
 
+test('native redirects follow the media type, not its casing or parameter values', async () => {
+  const submit = (contentType: string) => POST({
+    request: new Request('https://hamishburke.com/api/recommend', {
+      method: 'POST', headers: { 'content-type': contentType }, body: 'title=',
+    }),
+  });
+  const form = await submit('Application/X-WWW-Form-Urlencoded; charset=UTF-8');
+  assert.equal(form.status, 303);
+  assert.equal(form.headers.get('location'), '/reading/failed');
+  const json = await submit('application/json; note="application/x-www-form-urlencoded"');
+  assert.equal(json.status, 400);
+  assert.deepEqual(await json.json(), { error: 'bad_json' });
+});
+
 test('a form-encoded post redirects instead of answering JSON, so the form works without scripts', async () => {
   const response = await postForm('The Myth of Sisyphus');
 
