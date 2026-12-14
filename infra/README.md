@@ -176,8 +176,7 @@ Sanity (manage.sanity.io, project qnuj1c4o, API, Webhooks) add a webhook:
 - Projection `{"event_type": "sanity-publish"}`
 - Headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`
 
-Publish a small change in Studio and watch **Deploy to AWS** start, sleep five
-minutes, then deploy. Keep the Netlify build hook webhook until step 11.
+Publish a small change in Studio and watch **Deploy to AWS** run. Keep the Netlify build hook webhook until step 11.
 
 ### 10. DNS cutover (Cloudflare)
 

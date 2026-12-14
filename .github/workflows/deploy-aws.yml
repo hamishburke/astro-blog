@@ -2,10 +2,9 @@ name: Deploy to AWS
 
 # Builds the site and uploads it to the S3 bucket behind CloudFront.
 #
-# Runs on a push to main, by hand, and when Sanity publishes. A Sanity publish
-# arrives as a repository_dispatch and waits five minutes first, because
-# Sanity's API CDN takes that long to purge everywhere, and a build that runs
-# straight away bakes some documents stale (see the Footguns in AGENTS.md).
+# Runs on a push to main, by hand, and when Sanity publishes (a
+# repository_dispatch). The build reads Sanity's live API, so it can start as
+# soon as the publish lands.
 #
 # Needs, from the BlogSite stack's outputs (see infra/README.md):
 #   secret   AWS_DEPLOY_ROLE_ARN
@@ -25,8 +24,8 @@ permissions:
   contents: read
   id-token: write # GitHub's OIDC token, swapped for one-hour AWS credentials
 
-# A newer run cancels an older one, so a burst of Sanity publishes, each
-# sleeping five minutes, collapses into one build of the latest content.
+# A newer run cancels an older one, so a burst of Sanity publishes ends in one
+# complete deploy of the latest content.
 concurrency:
   group: deploy-aws
   cancel-in-progress: true
@@ -44,10 +43,6 @@ jobs:
       BUCKET: ${{ vars.AWS_SITE_BUCKET }}
 
     steps:
-      - name: Wait for Sanity's CDN to purge
-        if: github.event_name == 'repository_dispatch'
-        run: sleep 300
-
       - name: Checkout
         uses: actions/checkout@v7
 

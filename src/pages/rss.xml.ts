@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { markdownToPlainText } from '../content/markdown';
-import { fetchFreshSanity } from '../content/sanity';
+import { fetchSanity } from '../content/sanity';
 import { escapeXml } from '../site/escape';
 import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME, absoluteUrl } from '../site/config';
 
@@ -20,7 +20,7 @@ const SUMMARY_LENGTH = 300;
 export const GET: APIRoute = async () => {
   // Read past the CDN: a publish should reach the feed with the rebuild that
   // follows it, not up to two minutes later.
-  const entries = await fetchFreshSanity<RssEntry[]>(`
+  const entries = await fetchSanity<RssEntry[]>(`
     *[_type in ["post", "report", "workStory"]] | order(coalesce(publishedAt, date) desc)[0...50]{
       _type, title,
       "slug": slug.current,

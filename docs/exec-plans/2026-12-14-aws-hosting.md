@@ -66,6 +66,10 @@ Success is observable: `curl -sI https://hamishburke.com/work` answers 200 with 
   Rationale: the Sanity CDN race in `AGENTS.md` is a timing problem that Netlify's build hook cannot solve because it builds immediately. A workflow can sleep first.
   Date/Author: 14/12/2026, Claude.
 
+- Decision: builds read Sanity's live API instead of its edge CDN, and the workflow no longer waits five minutes. This replaces the wait in the decision above.
+  Rationale: the wait existed only because the CDN purges late. A build makes a handful of queries, so the CDN saved nothing, and every publish took about six minutes to appear.
+  Date/Author: 15/12/2026, Claude.
+
 - Decision: DNS stays on Cloudflare (DNS only, grey cloud) and the certificate is validated by CNAME, as in the `hosting-infra` runbook.
   Date/Author: 14/12/2026, Claude.
 

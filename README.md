@@ -73,9 +73,8 @@ Publish the approved `contactBand.form` copy in the Site Settings document to
 show the form wherever `ContactBand` is used. The exact approved Sanity patch
 is in `docs/exec-plans/contact-form-copy.json`. Applying it is a production
 content write and requires approval. Publishing schemas alone does not create
-this content. A content write can trigger a build before Sanity's CDN has
-purged, so wait several minutes and run a second deploy as described in
-`AGENTS.md`.
+this content. A content write deploys the site once the Sanity webhook
+is set up (see `infra/README.md`).
 
 A contact request sets the notification's reply address to the visitor's email,
 so replying in Gmail reaches them. Nothing is stored: the email is the record.
