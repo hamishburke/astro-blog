@@ -1,3 +1,5 @@
+import { submitForm } from './submitForm';
+
 /** Native validation and a normal form post remain available without JavaScript. */
 export function initContactForms(): void {
   document.querySelectorAll<HTMLFormElement>('[data-contact-form]').forEach((form) => {
@@ -20,15 +22,9 @@ export function initContactForms(): void {
       event.preventDefault();
       if (form.dataset.state === 'sending') return;
       setState('sending');
-      try {
-        const response = await fetch(form.action, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(Object.fromEntries(new FormData(form))),
-        });
-        if (response.ok) { input.value = ''; setState('success'); }
-        else setState(response.status === 429 ? 'limited' : 'error');
-      } catch { setState('error'); }
+      const result = await submitForm(form.action, Object.fromEntries(new FormData(form)));
+      if (result === 'success') input.value = '';
+      setState(result);
     });
   });
 }
