@@ -16,7 +16,7 @@ export const SITE = {
 export const PARAMETERS = {
   /** SecureString. Read by the forms function at cold start. */
   resendApiKey: '/hamishburke/resend-api-key',
-  /** String, e.g. "Website <notifications@hamishburke.com>". */
+  /** String, e.g. "Website <notifications@hamishburke.dev>", the domain verified in Resend. */
   notificationFrom: '/hamishburke/notification-from',
   /**
    * String. A long random value CloudFront sends to the forms function so the
