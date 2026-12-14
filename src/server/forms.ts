@@ -1,7 +1,7 @@
 /**
- * The two form handlers, written against the Fetch API's Request and Response
- * so the same code runs as an Astro route on Netlify and inside the AWS forms
- * Lambda (`infra/functions/forms.ts`).
+ * The two form handlers, written against the Fetch API's Request and Response.
+ * They run in the forms Lambda (`infra/functions/forms.ts`), and the tests call
+ * them directly.
  *
  * Each submission becomes one email to Hamish and nothing else: there is no
  * store and no rate limiter. Abuse is bounded where the code runs (reserved

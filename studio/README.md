@@ -12,7 +12,7 @@ pnpm run studio:build
 ```
 
 To deploy, run `pnpm run studio:deploy` from the repository root. Publishing content still
-requires a Netlify rebuild before it appears on the static site.
+requires a rebuild (the Sanity webhook triggers one through GitHub Actions) before it appears on the static site.
 
 The Studio package manifest is a symlink to the root manifest because the Sanity CLI
 requires a manifest in its project directory. Dependency versions and installation remain

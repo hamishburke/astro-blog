@@ -2,7 +2,7 @@
 
 The personal site of Hamish Burke: selected work, writing, and a reading list.
 Astro renders it to static HTML at build time from content held in Sanity, and
-Netlify serves it.
+AWS serves it (S3 and CloudFront, set up in `infra/`).
 
 ## Setup
 
@@ -13,8 +13,7 @@ pnpm run dev           # http://localhost:4321
 ```
 
 `SANITY_PROJECT_ID` is validated when the config loads, so a missing `.env`
-fails before Astro starts. The id is public (`qnuj1c4o`); it is also in
-`netlify.toml` and in CI.
+fails before Astro starts. The id is public (`qnuj1c4o`); it is also in CI.
 
 ## Commands
 
@@ -41,8 +40,9 @@ themselves when it is absent.
 ## Content
 
 Every visitor-facing sentence except the two legal pages lives in Sanity and is
-edited in Studio. Publishing reaches the live site only when a Netlify build
-hook fires a rebuild; that hook is configured in Netlify and Sanity, not here.
+edited in Studio. A publish fires a Sanity webhook that starts the
+**Deploy to AWS** workflow, which waits five minutes for Sanity's CDN and then
+builds; the webhook is configured in Sanity, not here.
 
 The schemas are in `src/sanity/schemaTypes/` and are the contract between the
 site and Studio. Both Studio configs import that one module.
@@ -63,8 +63,7 @@ write until the command carries `SANITY_WRITE_ACK=1`.
 
 Book recommendations and email callback requests send notifications through
 [Resend](https://resend.com/docs/api-reference/emails/send-email) to
-`hamishapps@gmail.com`. Set runtime environment variables in Netlify, and the
-matching SSM parameters on AWS (see `infra/README.md`):
+`hamishapps@gmail.com`. They are SSM parameters on AWS (see `infra/README.md`):
 `RESEND_API_KEY` (a sending key) and `NOTIFICATION_FROM` (for example,
 `Hamish's website <notifications@hamishburke.dev>`). The sender's domain must
 be enabled for sending in Resend. Keep the API key out of source control.

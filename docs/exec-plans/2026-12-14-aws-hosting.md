@@ -20,7 +20,7 @@ Success is observable: `curl -sI https://hamishburke.com/work` answers 200 with 
 - [x] (14/12/2026 18:30 NZDT) Milestones 3 and 4 written: `infra/` CDK app (`BlogCertificate`, `BlogSite` with the forms Lambda), `.github/workflows/deploy-aws.yml`. Synthesised and tested locally; not deployed.
 - [x] (14/12/2026 18:30 NZDT) Milestone 5 written as runbook steps (Sanity webhook to `repository_dispatch`) and handled by the deploy workflow.
 - [ ] Hamish runs `infra/README.md` steps 0 to 10 (deploy, DNS cutover).
-- [ ] Milestone 6 clean-up: after Netlify is switched off, merge the Netlify clean-up PR.
+- [x] (14/12/2026 18:45 NZDT) Milestone 6 clean-up written on branch `claude/project-thread-c6wvvz-netlify-cleanup`: no adapter, no `netlify.toml`, no edge function, no Astro API routes. Merge only after Netlify is switched off.
 
 ## Surprises & Discoveries
 

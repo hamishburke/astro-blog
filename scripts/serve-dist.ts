@@ -1,13 +1,13 @@
 /**
- * Serves the static half of a production build for local review, because
- * `astro preview` is not supported by the Netlify adapter.
+ * Serves the static half of a production build for local review, the way S3
+ * behind CloudFront does.
  *
  *   pnpm run build && pnpm run preview
  *
- * Resolves `/about` to `dist/about.html` the way Netlify's pretty URLs do for
- * `build.format: 'file'`, and answers anything else with the 404 page. The
- * server routes (`prerender = false`), the netlify.toml redirects and the
- * markdown edge function do not run here; check those on a deploy preview.
+ * Resolves `/about` to `dist/about.html` the way the edge function's 'file'
+ * routing does, and answers anything else with the 404 page. The forms Lambda,
+ * the redirect table and markdown negotiation do not run here; check those on
+ * the CloudFront address.
  */
 
 import { createReadStream } from 'node:fs';

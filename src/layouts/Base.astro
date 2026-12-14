@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { THEME_BOOT } from '../client/themeBoot';
 import { SITE_NAME, TWITTER_HANDLE, publicPathFromAstro } from '../site/config';
+import { markdownTwin } from '../site/markdownTwin';
 import { buildMetadata, serializeJsonLd, type MetadataInput } from '../site/seo';
 import { resolveThemeColors } from '../site/themeColors';
 import tokensCss from '../styles/tokens.css?raw';
@@ -28,9 +29,9 @@ interface Props extends Omit<MetadataInput, 'path'> {
 const { title, description, path, canonicalPath, image, article, robots, breadcrumbs, wide, fluid, pageType, topics, relatedLinks, collections, imageAlt } = Astro.props;
 
 const routePath = path ?? publicPathFromAstro(Astro.url);
-// Mirrors markdownTwin() in netlify/edge-functions/markdown.ts, which is what
-// actually answers the Accept header; this only advertises the twin.
-const markdownPath = `${routePath === '/' ? '/index' : routePath}.md`;
+// The CloudFront edge function answers the Accept header; this only
+// advertises the twin.
+const markdownPath = markdownTwin(routePath);
 
 const themeColors = resolveThemeColors(tokensCss, themesCss);
 const portrait = await getImage({ src: headshot, width: 800, format: 'webp' });

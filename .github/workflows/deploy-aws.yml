@@ -11,8 +11,7 @@ name: Deploy to AWS
 #   secret   AWS_DEPLOY_ROLE_ARN
 #   variable AWS_SITE_BUCKET
 #   variable AWS_DISTRIBUTION_ID
-# Until the variables exist the job is skipped, so main keeps deploying to
-# Netlify alone.
+# Until the variables exist the job is skipped.
 
 on:
   push:
