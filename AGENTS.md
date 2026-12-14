@@ -55,7 +55,7 @@ and the Studio build on Node 22 and pnpm 10 with the three Sanity variables set.
 A failure that only reproduces locally is usually a version or env mismatch.
 
 `.github/workflows/deploy-aws.yml` builds and uploads to the AWS bucket on a push
-to `main`, by hand, and on a Sanity publish (after a five-minute wait). It skips
+to `main`, by hand, and on a Sanity publish. It skips
 itself until the `AWS_SITE_BUCKET` repository variable exists.
 
 Config files: `astro.config.ts`, `sanity.config.ts` (in `studio/`), `netlify.toml`,
@@ -153,28 +153,10 @@ in `docs/exec-plans/`, finished ones under `completed/`.
 
 ## Footguns
 
-- `fetchSanity` reads through Sanity's edge CDN, so content written to Sanity
-  takes up to about two minutes to reach a build. A build run immediately after a
-  write silently produces the old content. Use `fetchFreshSanity` only where
-  staleness is unacceptable (currently RSS).
-- A content write needs a **second deploy, several minutes later**. The build
-  hook is configured in Sanity as well as Netlify, so the write itself fires a
-  deploy within seconds; that one always races the CDN purge and you do not get
-  to choose when it runs. Two things make this worse than it sounds:
-  - The CDN purges **per query**, and queries purge independently, so the racing
-    build can bake some documents fresh and others stale. Output that is *partly*
-    right is the tell. On 2026-09-12 one write across nine documents produced a
-    deploy where `/about` had new copy while `/` and `/work` had old copy.
-  - **The purge is regional, so checking from your machine proves nothing.** Also
-    on 2026-09-12, `apicdn` served the new `aboutPage` from Wellington at
-    03:31:45; the deploy that ran 03:32:00-03:33:31 still baked the old value,
-    confirmed against the deploy permalink rather than the apex domain. A local
-    `curl` says only that your nearest edge node has purged.
-  Do not try to verify the race away. Wait several minutes after the write, then
-  trigger a build (`netlify api createSiteBuild --data '{"site_id":"..."}'`, or
-  the dashboard's Trigger deploy) and check more than one page. To tell a stale
-  build from a stale edge cache, fetch the deploy permalink
-  (`https://<deploy-id>--<site>.netlify.app/<path>`).
+- `fetchSanity` reads Sanity's live API (`useCdn: false`). Do not switch it to the
+  edge CDN: that purges per query and per region over several minutes, so a build
+  started by a publish bakes some pages fresh and others stale. On 2026-09-12 one
+  write across nine documents left `/about` new while `/` and `/work` were old.
 - Publishing in Studio does not deploy the site. A Netlify build hook has to
   fire, and it is configured in Netlify and Sanity, not in this repository.
 - `pnpm run preview` is `scripts/serve-dist.ts`, a static server over `dist/`
