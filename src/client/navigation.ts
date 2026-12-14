@@ -20,9 +20,11 @@ export function initNavigation(): void {
     close();
     summary.focus();
   });
-  document.addEventListener('pointerdown', (event) => {
-    if (menu.open && event.target instanceof Node && !menu.contains(event.target)) close();
-  });
+  const closeOutside = (event: Event): void => {
+    if (menu.open && !event.composedPath().includes(menu)) close();
+  };
+  document.addEventListener('pointerdown', closeOutside);
+  document.addEventListener('focusin', closeOutside);
   menu.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('a')) close();
   });
