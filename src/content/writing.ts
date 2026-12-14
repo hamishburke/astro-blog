@@ -7,6 +7,11 @@ const fullDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long'
 export const formatMonthYear = (iso: string): string => monthYear.format(new Date(iso));
 export const formatFullDate = (iso: string): string => fullDate.format(new Date(iso));
 
+/** Compare instants: a date and a timestamp with an offset can sort backwards as text. */
+export function newestFirst(a: { publishedAt: string }, b: { publishedAt: string }): number {
+  return Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
+}
+
 /** The tag's URL segment. Every tag link on the site is built with this. */
 export function tagSlug(tag: string): string {
   return (
@@ -56,5 +61,5 @@ export function mergeWriting(posts: Post[], reports: Report[]): WritingEntry[] {
     })),
   ];
 
-  return entries.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  return entries.sort(newestFirst);
 }

@@ -1,5 +1,6 @@
 import type { RelatedEntry, RelatedRef } from './types';
 import { artifactHref } from './work';
+import { newestFirst } from './writing';
 
 interface Current {
   type: 'post' | 'report' | 'workStory';
@@ -53,7 +54,7 @@ export async function getRelated(current: Current, limit = 3): Promise<RelatedEn
   ]
     .filter((entry) => !(entry.type === current.type && entry.slug === current.slug))
     .filter((entry) => entry.tags.some((tag) => tags.has(tag)))
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .sort(newestFirst)
     .slice(0, limit)
     .map(({ title, href, type, publishedAt }) => ({ title, href, type, publishedAt }));
 

@@ -43,18 +43,17 @@ const still = await getImage({ src: poster, width, format: 'webp', quality: 80 }
     width={width}
     height={height}
     alt=""
-    loading="eager"
+    loading="lazy"
     decoding="async"
   />
   <video
     data-video-teaser
-    poster={still.src}
     width={width}
     height={height}
     muted
     loop
     playsinline
-    preload="metadata"
+    preload="none"
   >
     <source src={src} type="video/mp4" />
   </video>

@@ -54,7 +54,8 @@ export async function submissionBody(request: Request): Promise<Record<string, u
 }
 
 export function isNativeForm(request: Request): boolean {
-  return (request.headers.get('content-type') ?? '').includes('application/x-www-form-urlencoded');
+  const mediaType = request.headers.get('content-type')?.split(';', 1)[0];
+  return mediaType?.trim().toLowerCase() === 'application/x-www-form-urlencoded';
 }
 
 export function submissionJson(status: number, body: Record<string, unknown>, headers: Record<string, string> = {}): Response {

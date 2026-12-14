@@ -10,6 +10,8 @@
  * the button is aria-disabled, and a second submit is ignored instead.
  */
 
+import { submitForm } from './submitForm';
+
 type State = 'idle' | 'empty' | 'sending' | 'error' | 'limited' | 'success';
 
 export function initRecommendForm(): void {
@@ -48,7 +50,7 @@ export function initRecommendForm(): void {
   // form is ready for another recommendation without a reload.
   input.addEventListener('input', () => {
     const state = form.dataset.state;
-    if (state === 'empty' || state === 'error' || state === 'success') setState('idle');
+    if (state !== 'sending' && state !== 'idle') setState('idle');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -62,19 +64,8 @@ export function initRecommendForm(): void {
     }
 
     setState('sending');
-    try {
-      const response = await fetch(form.action, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title }),
-      });
-      if (response.status === 429) setState('limited');
-      else if (response.ok) {
-        input.value = '';
-        setState('success');
-      } else setState('error');
-    } catch {
-      setState('error');
-    }
+    const result = await submitForm(form.action, { title });
+    if (result === 'success') input.value = '';
+    setState(result);
   });
 }
