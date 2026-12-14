@@ -32,6 +32,12 @@ test('all document validators accept unassessed and integer scores, reject every
   assert.deepEqual(validateWorkStories([story]), []);
 });
 
+test('writing and the combined feed agree across a UTC date boundary', () => {
+  const entries = mergeWriting([post], [{ ...report, publishedAt: '2026-01-01T01:00:00+13:00' }]);
+  assert.deepEqual(entries.map(entry => entry.href), ['/posts/p', '/reports/r']);
+  assert.deepEqual(mergeFeed([], entries).map(entry => entry.href), ['/posts/p', '/reports/r']);
+});
+
 test('scores propagate from all source types through writing and feed without changing chronology', () => {
   for (const score of [undefined, null, 0, 100]) {
     const writing = mergeWriting([{ ...post, valueScore: score }], [{ ...report, valueScore: score }]);
