@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { POST } from '../src/pages/api/recommend';
+import { handleRecommend } from '../src/server/forms';
+
+const POST = ({ request }: { request: Request }) => handleRecommend(request);
 
 function post(body: string): Promise<Response> {
   return POST({ request: new Request('https://hamishburke.com/api/recommend', { method: 'POST', body }) });
@@ -23,7 +25,7 @@ test('POST /api/recommend rejects an oversized body before parsing', async () =>
   assert.equal(response.status, 413);
 });
 
-test('POST /api/recommend reports unavailable when storage and delivery cannot run', async () => {
+test('POST /api/recommend reports unavailable when email delivery is not configured', async () => {
   const response = await post(JSON.stringify({ title: 'The Myth of Sisyphus' }));
   assert.equal(response.status, 503);
   assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -45,13 +47,13 @@ test('a form-encoded post redirects instead of answering JSON, so the form works
   const response = await postForm('The Myth of Sisyphus');
 
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get('location'), '/reading/sent?state=error');
+  assert.equal(response.headers.get('location'), '/reading/failed');
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 
-test('a form-encoded post with an unusable title redirects to the error state', async () => {
-  assert.equal((await postForm('   ')).headers.get('location'), '/reading/sent?state=error');
-  assert.equal((await postForm('')).headers.get('location'), '/reading/sent?state=error');
+test('a form-encoded post with an unusable title redirects to the failure page', async () => {
+  assert.equal((await postForm('   ')).headers.get('location'), '/reading/failed');
+  assert.equal((await postForm('')).headers.get('location'), '/reading/failed');
 });
 
 test('a form-encoded post is not answered with a JSON body', async () => {
@@ -62,7 +64,7 @@ test('a form-encoded post is not answered with a JSON body', async () => {
 });
 
 test('recommendation bounds native form bodies too', async () => {
-  assert.equal((await postForm('x'.repeat(3000))).headers.get('location'), '/reading/sent?state=error');
+  assert.equal((await postForm('x'.repeat(3000))).headers.get('location'), '/reading/failed');
 });
 
 test('recommendation rejects null payloads and cross-origin JSON', async () => {
@@ -70,5 +72,13 @@ test('recommendation rejects null payloads and cross-origin JSON', async () => {
   const response = await POST({ request: new Request('https://hamishburke.com/api/recommend', {
     method: 'POST', headers: { origin: 'https://elsewhere.example' }, body: JSON.stringify({ title: 'A Book' }),
   }) });
-  assert.equal(response.status, 403);
+  assert.equal(response.status, 400);
+});
+
+test('recommendation accepts the site origin even when the request URL is the Lambda address', async () => {
+  const response = await POST({ request: new Request('https://abc.lambda-url.ap-southeast-2.on.aws/api/recommend', {
+    method: 'POST', headers: { origin: 'https://hamishburke.com' }, body: JSON.stringify({ title: '' }),
+  }) });
+  // Past the origin check: rejected for the empty title, not for where it came from.
+  assert.deepEqual(await response.json(), { error: 'invalid_title', maxLength: 200 });
 });

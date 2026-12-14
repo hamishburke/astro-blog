@@ -1,11 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import { CONTACT_EMAIL, NEW_TAB_NOTE_ID } from '../site/config';
-import {
-  CONVERSION_RETENTION_DAYS,
-  COUNTER_RETENTION_HOURS,
-  SESSION_RETENTION_DAYS,
-} from '../server/sessionStore';
 ---
 
 <Base
@@ -17,7 +12,7 @@ import {
     <header>
       <p class="legal-page__eyebrow">Legal</p>
       <h1>Privacy Policy</h1>
-      <p class="legal-page__updated">Last updated 6 October 2026</p>
+      <p class="legal-page__updated">Last updated 14 December 2026</p>
     </header>
 
     <div class="legal-page__content">
@@ -28,27 +23,26 @@ import {
 
       <section aria-labelledby="information-collected">
         <h2 id="information-collected">Information collected</h2>
-        <p>The site collects limited information in the following ways:</p>
+        <p>The site collects very little:</p>
         <ul>
           <li>
-            <strong>Site analytics:</strong> page paths, session timing, scroll milestones,
-            and interactions such as outbound, email, CV, and booking-link clicks.
+            <strong>No analytics:</strong> the site runs no analytics scripts and sets no
+            cookies.
           </li>
           <li>
-            <strong>Local storage:</strong> your theme choice, and for the length of one
-            browsing session a random identifier used to relate a visit to a completed
-            Cal.com booking. This site does not use analytics cookies.
+            <strong>Local storage:</strong> your theme choice, if you change it, stays in your
+            browser.
           </li>
           <li>
-            <strong>Messages and bookings:</strong> information you choose to provide when
-            emailing me, leaving your email in the contact form, or booking a call, such as
-            your name, email address, and message. Contact form addresses are used to
-            get in touch with you and are sent to my inbox through Resend.
+            <strong>Messages and bookings:</strong> information you choose to give me when
+            emailing me, leaving your email in the contact form, recommending a book, or
+            booking a call. Form submissions are sent to my inbox through Resend and are not
+            stored anywhere else.
           </li>
           <li>
-            <strong>Technical data:</strong> hosting and analytics providers may process
-            standard request information, such as IP address, browser type, and device type,
-            to deliver and secure their services.
+            <strong>Technical data:</strong> like any web host, the hosting provider records
+            standard request information, such as IP address, the page requested and browser
+            type, to deliver and secure the site.
           </li>
         </ul>
       </section>
@@ -57,8 +51,7 @@ import {
         <h2 id="information-use">How information is used</h2>
         <p>I use this information to:</p>
         <ul>
-          <li>operate, secure, and improve the site;</li>
-          <li>understand which content and contact paths are useful;</li>
+          <li>operate and secure the site;</li>
           <li>respond to messages and manage bookings; and</li>
           <li>meet legal obligations and prevent misuse.</li>
         </ul>
@@ -68,23 +61,19 @@ import {
       <section aria-labelledby="providers">
         <h2 id="providers">Service providers</h2>
         <p>
-          I use Netlify for hosting and first-party analytics storage, Umami Cloud for
-          aggregate analytics, Sanity for site content, Resend for form notifications, and
-          Cal.com for bookings. If you
-          follow an external link or book a call, that provider’s privacy policy also applies.
-          These providers may process information outside New Zealand.
+          I use Amazon Web Services for hosting, Sanity for site content, Resend for form
+          notifications, and Cal.com for bookings. If you follow an external link or book a
+          call, that provider’s privacy policy also applies. These providers may process
+          information outside New Zealand.
         </p>
       </section>
 
       <section aria-labelledby="retention-security">
         <h2 id="retention-security">Retention and security</h2>
         <p>
-          Analytics blobs are deleted {SESSION_RETENTION_DAYS} days after they are written, and
-          rate-limit counters after {COUNTER_RETENTION_HOURS} hours. A record that a booking was
-          confirmed is kept for {CONVERSION_RETENTION_DAYS} days, because that is what lets a
-          booked session be joined back to the visit that produced it. Messages sent through the
-          contact form are not stored on the server at all: they arrive by email, and I keep them
-          while the conversation is live and no longer.
+          Form submissions arrive by email and are not stored on the server. I keep them while
+          the conversation is live and no longer. Hosting request logs are deleted after 90
+          days.
         </p>
         <p>
           I use reasonable safeguards, but no website or transmission method is completely secure.
@@ -94,7 +83,7 @@ import {
       <section aria-labelledby="privacy-rights">
         <h2 id="privacy-rights">Your choices and rights</h2>
         <p>
-          You can block analytics scripts or clear this site’s local storage in your browser.
+          You can clear this site’s local storage in your browser.
           Under the New Zealand Privacy Act 2020, you may ask to access or correct personal
           information I hold about you. You may also raise a concern with the
           <a href="https://www.privacy.org.nz/" rel="noopener noreferrer" target="_blank" aria-describedby={NEW_TAB_NOTE_ID}>Office of the Privacy Commissioner</a>.

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { POST } from '../src/pages/api/contact';
+import { handleContact } from '../src/server/forms';
+
+const POST = ({ request }: { request: Request }) => handleContact(request);
 import { cleanContactEmail } from '../src/server/contact';
 
 function post(body: string, headers: Record<string, string> = {}): Promise<Response> {
@@ -22,7 +24,7 @@ test('contact rejects malformed, null and oversized submissions', async () => {
 });
 
 test('contact rejects a cross-origin JSON post', async () => {
-  assert.equal((await post(JSON.stringify({ email: 'a@example.com' }), { origin: 'https://elsewhere.example' })).status, 403);
+  assert.equal((await post(JSON.stringify({ email: 'a@example.com' }), { origin: 'https://elsewhere.example' })).status, 400);
 });
 
 test('contact reports unavailable rather than accepting a request it cannot send', async () => {
@@ -31,10 +33,10 @@ test('contact reports unavailable rather than accepting a request it cannot send
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 
-test('native contact form redirects to an error state when delivery is unavailable', async () => {
+test('native contact form redirects to the failure page when delivery is unavailable', async () => {
   const response = await post('email=reader%40example.com', { 'content-type': 'application/x-www-form-urlencoded' });
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get('location'), '/contact/sent?state=error');
+  assert.equal(response.headers.get('location'), '/contact/failed');
 });
 
 test('contact honeypot absorbs bot submissions without sending', async () => {

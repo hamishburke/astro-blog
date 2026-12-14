@@ -1,25 +1,12 @@
 /**
- * Validation and storage layout for the book recommendation box on /reading.
+ * Validation for the book recommendation box on /reading.
  *
- * The box takes one free-text title from an anonymous visitor and the endpoint
- * writes it to a blob store, so the same shape as the analytics collector: bound
- * the payload here, meter the writes in the route, store nothing identifying.
+ * The box takes one free-text title from an anonymous visitor, and the handler
+ * emails it to Hamish. Nothing is stored, so all this module does is bound and
+ * clean the one field.
  */
-
-export const RECOMMENDATION_STORE = 'recommendations';
-
-/** Writes permitted per client per hourly window. A person sends one or two. */
-export const RECOMMEND_LIMIT_PER_WINDOW = 5;
 
 export const MAX_RECOMMENDATION_LENGTH = 200;
-
-/**
- * `YYYY-MM-DD/<uuid>`, one blob per recommendation, the day recoverable from the
- * key so a listing by prefix reads a day at a time.
- */
-export function recommendationKey(day: string, id: string): string {
-  return `${day}/${id}`;
-}
 
 /**
  * Returns the trimmed, whitespace-collapsed title, or `null` when there is
@@ -34,65 +21,4 @@ export function cleanRecommendation(input: unknown): string | null {
   if (/[\x00-\x1f\x7f]/.test(title)) return null;
 
   return title;
-}
-
-/** One recommendation as it was stored. */
-export interface StoredRecommendation {
-  title: string;
-  receivedAt: string;
-}
-
-/**
- * The subset of Netlify's Blobs Store the reader needs, so tests can fake it.
- * Mirrors the approach `CounterStore` takes in `rateLimit.ts`.
- */
-export interface RecommendationReadStore {
-  list(options?: { prefix?: string }): Promise<{ blobs: Array<{ key: string }> }>;
-  get(key: string, options: { type: 'json' }): Promise<unknown>;
-}
-
-/** How many recommendations `/stats` reads in one request. */
-const MAX_RECOMMENDATIONS_READ = 500;
-
-function isStoredRecommendation(value: unknown): value is StoredRecommendation {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return typeof record.title === 'string' && typeof record.receivedAt === 'string';
-}
-
-/**
- * Every stored recommendation, newest first.
- *
- * Blobs hold no index, so this lists keys and reads each one. That is a request
- * per recommendation, which is why the count is capped: the page has one reader
- * and the volume is small, but an unbounded loop would not stay that way. A blob
- * that does not parse is skipped rather than failing the whole page.
- */
-export async function readRecommendations(
-  store: RecommendationReadStore,
-  limit: number = MAX_RECOMMENDATIONS_READ
-): Promise<StoredRecommendation[]> {
-  const { blobs } = await store.list();
-
-  // Keys are day-prefixed, so a descending key sort puts the newest days first
-  // and the cap keeps the most recent rather than an arbitrary slice.
-  const keys = blobs
-    .map((blob) => blob.key)
-    .sort((a, b) => b.localeCompare(a))
-    .slice(0, limit);
-
-  const entries = await Promise.all(
-    keys.map(async (key) => {
-      try {
-        const value = await store.get(key, { type: 'json' });
-        return isStoredRecommendation(value) ? value : null;
-      } catch {
-        return null;
-      }
-    })
-  );
-
-  return entries
-    .filter((entry): entry is StoredRecommendation => entry !== null)
-    .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
 }

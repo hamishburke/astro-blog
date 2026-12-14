@@ -1,0 +1,41 @@
+/** Names both stacks, the runbook and the deploy workflow agree on. */
+export const SITE = {
+  name: 'hamishburke',
+  domains: ['hamishburke.com', 'www.hamishburke.com'],
+  github: { owner: 'hamishburke', repo: 'astro-blog' },
+  tags: { client: 'Hamish', project: 'hamishburke' },
+} as const;
+
+/**
+ * Parameter Store names. Create them by hand before the first deploy (see the
+ * runbook); nothing secret lives in this repository or in a template.
+ */
+export const PARAMETERS = {
+  /** SecureString. Read by the forms function at cold start. */
+  resendApiKey: '/hamishburke/resend-api-key',
+  /** String, e.g. "Website <notifications@hamishburke.com>". */
+  notificationFrom: '/hamishburke/notification-from',
+  /**
+   * String. A long random value CloudFront sends to the forms function so the
+   * Function URL refuses requests that skip CloudFront. A String rather than a
+   * SecureString because CloudFront custom headers cannot read SecureStrings.
+   * It is a gate against bypassing the CDN, not a credential.
+   */
+  originVerify: '/hamishburke/origin-verify',
+} as const;
+
+/**
+ * The full Content-Security-Policy is a per-page meta element written by
+ * Astro, with a hash for the one inline script. A header that also named
+ * script-src would be enforced alongside it and block that script, so the
+ * header carries only the directive a meta element cannot express.
+ */
+export const CSP_HEADER = "frame-ancestors 'none'";
+
+/** Headers netlify.toml set on every response, beyond what StaticSite sets. */
+export const EXTRA_HEADERS = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+} as const;
+
+export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';

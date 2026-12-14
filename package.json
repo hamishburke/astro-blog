@@ -29,9 +29,7 @@
     "migrate": "tsx --env-file=.env scripts/migrate-2026-09.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.124.0",
     "@astrojs/netlify": "^8.2.10",
-    "@netlify/blobs": "^10.7.13",
     "@portabletext/to-html": "^6.0.0",
     "@sanity/client": "^8.14.1",
     "@sanity/image-url": "^2.1.1",
@@ -47,7 +45,6 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@netlify/edge-functions": "^4.0.3",
-    "@netlify/functions": "^6.0.3",
     "knip": "^6.44.1",
     "node-html-parser": "^7.1.0",
     "rehype-parse": "^9.0.1",

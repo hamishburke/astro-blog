@@ -15,7 +15,6 @@ export const SOCIAL_PROFILES = {
 } as const;
 
 export const TWITTER_HANDLE = '@Slaymishh';
-export const UMAMI_WEBSITE_ID = '3b77a67f-19f6-4f3c-a7ab-8af0d58bfbc6';
 export const LOCALE = 'en-NZ';
 /**
  * The id of the visually hidden "opens in a new tab" note Footer.astro renders

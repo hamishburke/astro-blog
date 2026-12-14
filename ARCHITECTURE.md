@@ -23,8 +23,9 @@ catch people out:
   URL goes through it. Keep the two settings and that helper in step.
 
 The only routes that run on request are the ones that opt out with
-`export const prerender = false`: `api/collect.ts`, `api/recommend.ts`, `api/contact.ts`,
-`api/cal-webhook.ts`, `reading/sent.astro`, `contact/sent.astro` and the private `stats.astro`.
+`export const prerender = false`: `api/recommend.ts` and `api/contact.ts`, both thin
+wrappers over `src/server/forms.ts`. On AWS the same handlers run in the forms
+Lambda (`infra/functions/forms.ts`) behind CloudFront at `/api/*`.
 
 One request-time behaviour sits above the build rather than inside it.
 `netlify/edge-functions/markdown.ts` reads the `Accept` header and serves a
@@ -40,7 +41,7 @@ a prerendered page negotiates a format it cannot decide for itself.
 | `src/components/` | Presentation. No data fetching beyond a page-copy singleton |
 | `src/content/` | Everything about content: the Sanity client, queries, types, validators, the two renderers, image URLs |
 | `src/client/` | Browser behaviour, all of it reached through `shell.ts` or one page-level import |
-| `src/server/` | Request-time helpers: secrets, blob stores, rate limiting, the analytics contract |
+| `src/server/` | The two form handlers and their helpers: body bounds, validation, email, secrets |
 | `src/site/` | Site constants, canonical helpers, metadata, escaping, the logo geometry |
 | `src/styles/` | Tokens, themes, base elements, control primitives, long-form prose |
 | `src/sanity/schemaTypes/` | The content model contract, imported by both Studio configs |
@@ -278,36 +279,32 @@ If the header grows, change that token with it.
   lazily**, for the same reason: their pure helpers have to stay importable
   under `tsx`.
 - **The recommendation form works without JavaScript.** `/api/recommend` answers
-  a form-encoded body with a 303 to `/reading/sent`, and a JSON body with JSON.
-  Astro's `security.checkOrigin` rejects a form post from another origin, which
-  is what stops a third-party page submitting it.
-- **Email notifications use Resend at request time.** `src/server/email.ts`
-  reads `RESEND_API_KEY` and `NOTIFICATION_FROM` through the secrets helper and
-  sends plain-text notifications to `CONTACT_EMAIL`. Recommendations are stored
-  before sending; a delivery failure keeps the blob and returns an error to the
-  visitor. Retrying can create another recommendation. Neither endpoint claims
-  success when Netlify Blobs is unavailable, including local development.
+  a form-encoded body with a 303 to the prerendered `/reading/sent` or
+  `/reading/failed`, and a JSON body with JSON. `submissionBody` rejects a post
+  whose Origin is neither the site's nor the request URL's, with a 400 (a 403
+  would become the HTML 404 page on CloudFront).
+- **Email notifications use Resend at request time, and that is all a form
+  does.** `src/server/email.ts` reads `RESEND_API_KEY` and `NOTIFICATION_FROM`
+  through the secrets helper and sends plain-text notifications to
+  `CONTACT_EMAIL`. Nothing is stored and nothing is rate-limited in code; on AWS
+  the forms Lambda's reserved concurrency caps a flood. A delivery failure
+  returns an error to the visitor, and neither endpoint claims success when the
+  key is missing, including local development.
 - **The contact band has an optional email callback form.** Its copy is
   `siteSettings.contactBand.form` in Sanity. Without that object the band keeps
   its existing links. `ContactForm.astro` posts to `/api/contact`, with browser
   enhancement from `src/client/contactForm.ts` through the shell. The contact
   page renders the same optional form directly, without repeating the band. Native form
-  posts redirect to `/contact/sent`; JSON posts return JSON. The visitor's email
-  is sent as the notification's reply address and is not stored in Blobs.
-  Both submission endpoints bound request bodies, reject foreign Origin headers,
-  and use separate hourly rate counters. No extra blob store is needed.
-- **`/stats` authenticates by cookie, not by query string.** A one-time
-  `?token=` is compared in constant time and exchanged for an HttpOnly, Secure,
-  SameSite=Strict cookie via a 303, so the secret lands in one URL rather than in
-  every request and every log line after it. `src/server/statsAuth.ts` is the
-  whole decision and is unit-tested.
-- **Analytics**: `api/collect.ts` writes anonymised session sequences to Netlify
-  Blobs, `netlify/functions/session-insights.mts` synthesises them nightly (the
-  schedule is in that file's own `config` export, not in `netlify.toml`), and
-  `/stats` renders the result. The visitor nonce lives in `sessionStorage` for
-  the life of one tab, which is enough to join a booking to the session that
-  produced it without a persistent identifier.
-- **Content negotiation happens at the edge, not in a route.** The edge
+  posts redirect to `/contact/sent` or `/contact/failed`; JSON posts return JSON.
+  The visitor's email is sent as the notification's reply address and is not
+  stored. Both submission endpoints bound request bodies and reject foreign
+  Origin headers.
+- **There is no analytics.** The first-party collector, the Cal.com webhook,
+  `/stats`, the nightly insights job and Umami were removed on 14/12/2026. The
+  site sets no cookies and keeps only the theme choice in local storage.
+- **Content negotiation happens at the edge, not in a route.** On CloudFront it
+  is a rewrite in the `StaticSite` viewer-request function, before the cache
+  lookup, so the markdown is cached under its own key. On Netlify the edge
   function passes anything that is not a markdown request straight through, so
   HTML keeps the headers `netlify.toml` sets and the site does not depend on the
   function succeeding. Only the markdown branch sets `Vary: Accept`, because
@@ -347,20 +344,17 @@ If the header grows, change that token with it.
   link dismissal, updates the summary label, and closes it at the desktop
   breakpoint. Without JavaScript, the native details/summary control still works.
 
-## Blob stores
-
-Four named Netlify Blobs stores, whose names must not change because data
-already sits in them: `sessions`, `session-insights`, `rate-limits` and
-`recommendations`. `src/server/blobs.ts` resolves them together and returns
-`null` when `getStore` throws, which is what happens outside Netlify.
-
 ## Security-sensitive
 
 - The full Content-Security-Policy is a per-page `<meta>` element emitted by
-  Astro's `security.csp`. The HTTP header in `netlify.toml` carries only
+  Astro's `security.csp`. The HTTP header (in `netlify.toml`, and
+  `CSP_HEADER` in `infra/lib/config.ts`) carries only
   `frame-ancestors 'none'`, which a meta element cannot express. A header that
   also named `script-src` would be enforced alongside the meta policy and would
   block the hashed theme script.
-- `src/server/timingSafe.ts` is the only string comparison used for a secret.
-- Never commit secrets. `INSIGHTS_TOKEN`, `CAL_WEBHOOK_SECRET` and
-  `RATE_LIMIT_SALT`, `RESEND_API_KEY` and `NOTIFICATION_FROM` are set in Netlify and read through `src/server/secrets.ts`.
+- The forms Lambda's Function URL has auth type NONE, because CloudFront's
+  Origin Access Control cannot sign a browser's POST. CloudFront adds an
+  `x-origin-verify` header from SSM, and `infra/functions/http.ts` compares it in
+  constant time; a request without it gets a 401.
+- Never commit secrets. `RESEND_API_KEY` and `NOTIFICATION_FROM` are set in
+  Netlify and in SSM Parameter Store, and read through `src/server/secrets.ts`.

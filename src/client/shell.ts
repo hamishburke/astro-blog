@@ -8,8 +8,6 @@
  * assignment and once dropped a shell script from non-article pages. The
  * page-specific initialisers below are no-ops when their markup is absent.
  */
-import { initAnalytics } from './analyticsTracker';
-import { initBookingRef } from './bookingRef';
 import { initCodeCopy } from './codeCopy';
 import { initContactForms } from './contactForm';
 import { initRecommendForm } from './recommendForm';
@@ -22,9 +20,6 @@ export function initShell(): void {
   initTheme();
   initNavigation();
   initWheelScroll();
-  // Before the tracker: this is what mints the visitor nonce the beacon reads.
-  initBookingRef();
-  initAnalytics();
   initCodeCopy();
   initRecommendForm();
   initContactForms();

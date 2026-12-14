@@ -2,7 +2,7 @@
  * Progressive enhancement for the book recommendation form on /reading.
  *
  * Without this module the browser posts the form encoded and follows the 303
- * to /reading/sent. With it, the same validation and metering happen over
+ * to /reading/sent or /reading/failed. With it, the same validation happens over
  * fetch and the answer appears in place.
  *
  * Nothing the visitor is focused on is ever disabled: a disabled control drops

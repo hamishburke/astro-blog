@@ -5,7 +5,7 @@ import headshot from '../assets/images/headshot.jpg';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { THEME_BOOT } from '../client/themeBoot';
-import { SITE_NAME, TWITTER_HANDLE, UMAMI_WEBSITE_ID, publicPathFromAstro } from '../site/config';
+import { SITE_NAME, TWITTER_HANDLE, publicPathFromAstro } from '../site/config';
 import { buildMetadata, serializeJsonLd, type MetadataInput } from '../site/seo';
 import { resolveThemeColors } from '../site/themeColors';
 import tokensCss from '../styles/tokens.css?raw';
@@ -101,8 +101,6 @@ Astro.csp.insertScriptHash(`sha256-${createHash('sha256').update(THEME_BOOT).dig
     <link rel="alternate" type="text/markdown" href={markdownPath} />
 
     <script is:inline type="application/ld+json" set:html={serializeJsonLd(meta.jsonLd)} />
-    <script is:inline defer src="https://cloud.umami.is/script.js" data-website-id={UMAMI_WEBSITE_ID}
-    ></script>
   </head>
   <body class:list={[fluid && 'site-shell--fluid']}>
     <a class="skip-link" href="#main">Skip to content</a>

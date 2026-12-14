@@ -1,0 +1,24 @@
+{
+  "name": "hamishburke-infra",
+  "private": true,
+  "type": "module",
+  "description": "CDK app hosting hamishburke.com on AWS through hosting-infra.",
+  "scripts": {
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-ssm": "^3.0.0",
+    "@types/node": "^22.19.0",
+    "aws-cdk": "^2.1150.0",
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "hosting-infra": "github:hamishburke/hosting-infra#9dc021b6dd4ab4f3907a22f7dfe4a1aaf06ce6cd",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

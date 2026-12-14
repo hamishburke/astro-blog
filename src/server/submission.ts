@@ -1,7 +1,25 @@
-/** Bound both native form and enhanced JSON submissions before parsing them. */
+import { SITE_URL } from '../site/config';
+
+const SITE_ORIGIN = new URL(SITE_URL).origin;
+
+/**
+ * A browser post from this site carries either the site's own origin or, on a
+ * deploy preview, the origin of the URL it was posted to. Behind CloudFront the
+ * request URL is the Lambda's own address, so the site origin has to be named.
+ */
+function sameSite(origin: string, request: Request): boolean {
+  return origin === SITE_ORIGIN || origin === new URL(request.url).origin;
+}
+
+/**
+ * Bound both native form and enhanced JSON submissions before parsing them.
+ *
+ * A wrong origin answers 400, not 403: on CloudFront every 403 from any origin
+ * is replaced by the HTML 404 page.
+ */
 export async function submissionBody(request: Request): Promise<Record<string, unknown> | Response> {
   const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return submissionJson(403, { error: 'wrong_origin' });
+  if (origin && !sameSite(origin, request)) return submissionJson(400, { error: 'wrong_origin' });
 
   const reader = request.body?.getReader();
   if (!reader) return submissionJson(400, { error: 'bad_body' });
@@ -46,9 +64,9 @@ export function submissionJson(status: number, body: Record<string, unknown>, he
   });
 }
 
-export function submissionRedirect(path: string, state: string): Response {
+export function submissionRedirect(path: string): Response {
   return new Response(null, {
     status: 303,
-    headers: { location: `${path}?state=${state}`, 'cache-control': 'no-store' },
+    headers: { location: path, 'cache-control': 'no-store' },
   });
 }
