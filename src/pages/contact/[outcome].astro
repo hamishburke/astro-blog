@@ -1,0 +1,31 @@
+---
+/**
+ * Where the contact form lands when the browser runs no script: the forms
+ * handler answers a native post with a 303 to /contact/sent or /contact/failed.
+ * Both are prerendered, so the outcome is the path rather than a query string a
+ * static page could not read. The copy is the same Sanity singleton the in-page
+ * states use.
+ */
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { getSiteSettings } from '../../content/queries';
+import { FORM_PAGES } from '../../server/forms';
+import { CONTACT_EMAIL } from '../../site/config';
+
+export function getStaticPaths() {
+  return Object.entries(FORM_PAGES.contact).map(([outcome, path]) => ({
+    params: { outcome: path.split('/').pop() },
+    props: { ok: outcome === 'ok' },
+  }));
+}
+
+const { ok } = Astro.props;
+const { contactBand } = await getSiteSettings();
+const copy = contactBand.form;
+const message = ok ? copy?.success : copy?.error;
+---
+<Base title={contactBand.contactLabel} description={contactBand.defaultHeading} robots="noindex, nofollow">
+  <PageHeader headline={contactBand.defaultHeading} intro={message} measure="narrow">
+    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+  </PageHeader>
+</Base>

@@ -6,8 +6,10 @@ export const GET: APIRoute = () => {
   // wildcard already says. The non-standard `Host:` line went with them.
   const body = `User-agent: *
 Allow: /
-Disallow: /stats
 Disallow: /reading/sent
+Disallow: /reading/failed
+Disallow: /contact/sent
+Disallow: /contact/failed
 
 Sitemap: ${absoluteUrl('/sitemap.xml')}
 `;

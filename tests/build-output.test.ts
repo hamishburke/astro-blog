@@ -313,8 +313,9 @@ test('the machine-readable directory names every project, article and report and
     assert(directory.includes(`${SITE_URL}${page.path}`), `${page.path} absent from llms.txt`);
   }
   assert(directory.includes('Accept: text/markdown'));
-  assert(!directory.includes(`${SITE_URL}/stats`));
-  assert(!directory.includes(`${SITE_URL}/reading/sent`));
+  for (const path of ['/reading/sent', '/reading/failed', '/contact/sent', '/contact/failed']) {
+    assert(!directory.includes(`${SITE_URL}${path}`));
+  }
 });
 
 

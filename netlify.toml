@@ -47,11 +47,6 @@
   [headers.values]
     Cache-Control = "no-store"
 
-[[headers]]
-  for = "/stats"
-  [headers.values]
-    Cache-Control = "no-store"
-
 # Legacy URL policy lives only here. force = true so these win over any
 # generated file of the same name.
 [[redirects]]

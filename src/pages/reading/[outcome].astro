@@ -1,43 +1,35 @@
 ---
 /**
- * Where the recommendation form lands without JavaScript. `/api/recommend`
- * answers a form-encoded post with a 303 to here, carrying the outcome in the
- * query string; the messages themselves come from the same Sanity singleton the
- * in-page states use.
+ * Where the recommendation form lands when the browser runs no script: the
+ * forms handler answers a native post with a 303 to /reading/sent or
+ * /reading/failed. Both are prerendered, so the outcome is the path rather than
+ * a query string a static page could not read. The messages come from the same
+ * Sanity singleton the in-page states use.
  */
 import Base from '../../layouts/Base.astro';
 import Button from '../../components/Button.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import { getReadingPage } from '../../content/queries';
+import { FORM_PAGES } from '../../server/forms';
 import { CONTACT_EMAIL } from '../../site/config';
 
-export const prerender = false;
+export function getStaticPaths() {
+  return Object.entries(FORM_PAGES.recommend).map(([outcome, path]) => ({
+    params: { outcome: path.split('/').pop() },
+    props: { ok: outcome === 'ok' },
+  }));
+}
 
+const { ok } = Astro.props;
 const copy = await getReadingPage();
-
-const state = Astro.url.searchParams.get('state');
-const outcome = state === 'ok' || state === 'limited' ? state : 'error';
-
 const { sent } = copy.recommend;
-
-const HEADLINES = {
-  ok: sent.okHeading,
-  limited: sent.limitedHeading,
-  error: sent.errorHeading,
-} as const;
-
-const MESSAGES = {
-  ok: copy.recommend.success,
-  limited: copy.recommend.limited,
-  error: copy.recommend.error,
-} as const;
-
-Astro.response.headers.set('cache-control', 'no-store');
+const headline = ok ? sent.okHeading : sent.errorHeading;
+const message = ok ? copy.recommend.success : copy.recommend.error;
 ---
 
 <Base title={sent.title} description={sent.description} robots="noindex, nofollow">
-  <PageHeader headline={HEADLINES[outcome]} measure="narrow">
-    <p class="sent__message">{MESSAGES[outcome]}</p>
+  <PageHeader headline={headline} measure="narrow">
+    <p class="sent__message">{message}</p>
     <p class="sent__email">
       <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
     </p>

@@ -6,7 +6,7 @@ import { escapeXml } from '../site/escape';
 import { absoluteUrl } from '../site/config';
 
 /**
- * Every public page once. `/stats` and `/reading/sent` are never listed, and the
+ * Every public page once. The form outcome pages are never listed, and the
  * static pages carry no `lastmod`: a build timestamp would tell a crawler the
  * page changed every deploy, which is worse than saying nothing.
  */
