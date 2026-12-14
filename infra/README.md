@@ -81,10 +81,14 @@ Environment variables). Nothing secret goes in the repository.
 aws ssm put-parameter --region ap-southeast-2 --name /hamishburke/resend-api-key \
   --type SecureString --value '<RESEND_API_KEY>'
 aws ssm put-parameter --region ap-southeast-2 --name /hamishburke/notification-from \
-  --type String --value '<NOTIFICATION_FROM, e.g. Website <notifications@hamishburke.com>>'
+  --type String --value '<NOTIFICATION_FROM, e.g. Website <notifications@hamishburke.dev>>'
 aws ssm put-parameter --region ap-southeast-2 --name /hamishburke/origin-verify \
   --type String --value "$(openssl rand -hex 32)"
 ```
+
+The sender must be on `hamishburke.dev`, the domain with Resend's DNS records;
+with a `hamishburke.com` sender the forms answer 503. After changing it, run
+`npx cdk deploy BlogSite`, because the function gets the value at deploy time.
 
 The last one is the header CloudFront sends to the forms function so its URL
 refuses requests that skip CloudFront.

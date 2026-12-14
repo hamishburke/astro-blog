@@ -2,7 +2,10 @@
 export const SITE = {
   name: 'hamishburke',
   domains: ['hamishburke.com', 'www.hamishburke.com'],
-  github: { owner: 'hamishburke', repo: 'astro-blog' },
+  // GitHub's OIDC subject carries the permanent owner and repository ids, and the
+  // deploy role trusts that exact string. Read it back with:
+  //   gh api repos/hamishburke/astro-blog/actions/oidc/customization/sub
+  github: { owner: 'hamishburke@21288505', repo: 'astro-blog@1030017861' },
   tags: { client: 'Hamish', project: 'hamishburke' },
 } as const;
 
@@ -13,7 +16,7 @@ export const SITE = {
 export const PARAMETERS = {
   /** SecureString. Read by the forms function at cold start. */
   resendApiKey: '/hamishburke/resend-api-key',
-  /** String, e.g. "Website <notifications@hamishburke.com>". */
+  /** String, e.g. "Website <notifications@hamishburke.dev>", the domain verified in Resend. */
   notificationFrom: '/hamishburke/notification-from',
   /**
    * String. A long random value CloudFront sends to the forms function so the
