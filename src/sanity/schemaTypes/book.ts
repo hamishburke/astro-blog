@@ -26,7 +26,8 @@ export const book = defineType({
         list: [
           { title: 'Reading', value: 'reading' },
           { title: 'Read', value: 'read' },
-          { title: 'To Read', value: 'to-read' }
+          { title: 'To Read', value: 'to-read' },
+          { title: 'Stopped', value: 'stopped' }
         ]
       },
       validation: (rule) => rule.required()

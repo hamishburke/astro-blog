@@ -9,6 +9,9 @@ export const SITE = {
   tags: { client: 'Hamish', project: 'hamishburke' },
 } as const;
 
+/** Public identifiers, the same ones the deploy workflow builds with. */
+export const SANITY = { projectId: 'qnuj1c4o', dataset: 'production' } as const;
+
 /**
  * Parameter Store names. Create them by hand before the first deploy (see the
  * runbook); nothing secret lives in this repository or in a template.
@@ -25,6 +28,10 @@ export const PARAMETERS = {
    * It is a gate against bypassing the CDN, not a credential.
    */
   originVerify: '/hamishburke/origin-verify',
+  /** SecureString, 20 characters or more. The password for the editor at /edit. */
+  editorPassword: '/hamishburke/editor-password',
+  /** SecureString. A Sanity token with the Editor role, used only by the editor. */
+  sanityToken: '/hamishburke/sanity-editor-token',
 } as const;
 
 /**

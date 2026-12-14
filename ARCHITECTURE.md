@@ -26,6 +26,8 @@ The only routes that run on request are the ones that opt out with
 `export const prerender = false`: `api/recommend.ts` and `api/contact.ts`, both thin
 wrappers over `src/server/forms.ts`. On AWS the same handlers run in the forms
 Lambda (`infra/functions/forms.ts`) behind CloudFront at `/api/*`.
+A second Lambda serves the phone editor at `/edit` (`infra/functions/editor/`). It is
+separate so the public forms never hold a credential that can write to Sanity.
 
 One request-time behaviour sits above the build rather than inside it.
 `netlify/edge-functions/markdown.ts` reads the `Accept` header and serves a

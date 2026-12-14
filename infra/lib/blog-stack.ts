@@ -11,7 +11,7 @@ import { StaticSite } from 'hosting-infra';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REDIRECTS } from '../redirects.ts';
-import { CSP_HEADER, EXTRA_HEADERS, PARAMETERS, PERMISSIONS_POLICY, SITE } from './config.ts';
+import { CSP_HEADER, EXTRA_HEADERS, PARAMETERS, PERMISSIONS_POLICY, SANITY, SITE } from './config.ts';
 
 const infraRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -110,6 +110,53 @@ export class BlogStack extends Stack {
         compress: true,
       },
     );
+
+    // The phone editor. Its own function, so the public forms never hold a
+    // credential that can write to Sanity.
+    const editor = new NodejsFunction(this, 'Editor', {
+      description: 'hamishburke.com/edit, the reading list editor',
+      entry: join(infraRoot, 'functions/editor/lambda.ts'),
+      handler: 'handler',
+      runtime: lambda.Runtime.NODEJS_22_X,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 512,
+      timeout: Duration.seconds(45),
+      ...(concurrency > 0 ? { reservedConcurrentExecutions: 5 } : {}),
+      projectRoot: join(infraRoot, '..'),
+      depsLockFilePath: join(infraRoot, 'package-lock.json'),
+      bundling: {
+        format: OutputFormat.ESM,
+        target: 'node22',
+        minify: true,
+        loader: { '.html': 'text', '.woff2': 'binary' },
+        externalModules: ['@aws-sdk/*'],
+        banner: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
+      },
+      environment: {
+        PASSWORD_PARAMETER: PARAMETERS.editorPassword,
+        SANITY_TOKEN_PARAMETER: PARAMETERS.sanityToken,
+        SANITY_PROJECT_ID: SANITY.projectId,
+        SANITY_DATASET: SANITY.dataset,
+        ORIGIN_VERIFY: originVerify,
+      },
+      logGroup: new logs.LogGroup(this, 'EditorLogs', { retention: logs.RetentionDays.ONE_MONTH }),
+    });
+    for (const [id, parameterName] of [['EditorPassword', PARAMETERS.editorPassword], ['SanityToken', PARAMETERS.sanityToken]] as const) {
+      ssm.StringParameter.fromSecureStringParameterAttributes(this, id, { parameterName }).grantRead(editor);
+    }
+    const editorOrigin = new origins.FunctionUrlOrigin(editor.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE }), {
+      customHeaders: { 'x-origin-verify': originVerify },
+      readTimeout: Duration.seconds(45),
+    });
+    for (const path of ['/edit', '/edit/*']) {
+      site.distribution.addBehavior(path, editorOrigin, {
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+        originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+        compress: true,
+      });
+    }
 
     new CfnOutput(this, 'FormsFunctionUrl', {
       value: url.url,

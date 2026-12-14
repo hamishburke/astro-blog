@@ -163,7 +163,7 @@ export interface Book {
   _id: string;
   title: string;
   author: string;
-  status: 'reading' | 'read' | 'to-read';
+  status: 'reading' | 'read' | 'to-read' | 'stopped';
   note?: string;
   link?: string;
   order?: number;
@@ -224,7 +224,7 @@ export interface ReadingPage {
   seo: Seo;
   headline: string;
   quote: { text: string; attribution: string };
-  groups: { reading: string; toRead: string; read: string };
+  groups: { reading: string; toRead: string; read: string; stopped?: string };
   recommend: {
     lead: string;
     placeholder: string;

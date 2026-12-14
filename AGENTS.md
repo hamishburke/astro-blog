@@ -84,6 +84,13 @@ landing pages (`/contact/sent`, `/contact/failed`, `/reading/sent`,
 `/reading/failed`) are prerendered. There is no analytics, no stored submission
 and no scheduled job.
 
+`/edit` is Hamish's phone editor for the reading list. It exists only on AWS:
+`infra/functions/editor/app.ts` holds the routes, `page.html` the client and
+`lambda.ts` the wiring. `tests/editor.test.ts` covers it. The page's CSP allows
+only nonced tags, so an inline `style` attribute is dropped without an error. A
+new book status needs adding in `book.ts`, `src/content/types.ts`, the reading
+page, `STATUSES` in `app.ts` and `NAMES` in `page.html`.
+
 Content negotiation is the one request-time behaviour above the build: when a
 request asks for `text/markdown`, the `.md` twin that `scripts/build-markdown.ts`
 wrote beside each page is served instead. On Netlify that is
