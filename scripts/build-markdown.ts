@@ -1,6 +1,6 @@
 /**
  * Writes a markdown twin beside every built HTML page, so the content
- * negotiation in netlify/edge-functions/markdown.ts has something to serve.
+ * negotiation in the CloudFront edge function has something to serve.
  * Runs after `astro build`; without it the edge function finds no twin and
  * every request falls back to HTML.
  */

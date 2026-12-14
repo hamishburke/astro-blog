@@ -6,7 +6,7 @@ If something here changes, change this file in the same commit.
 
 ## Rendering model
 
-`output: 'static'` with the Netlify adapter. Every content route is written to
+`output: 'static'` with no adapter. Every content route is written to
 an HTML file at build time from Sanity via `getStaticPaths`. Three consequences
 catch people out:
 
@@ -16,19 +16,19 @@ catch people out:
   All is the default. History navigation restores the view; chronological
   archives hide empty year sections. Legacy tag query parameters are discarded. Topics
   appear as plain labels beneath entries, rather than index filters.
-- **Publishing in Sanity needs a Netlify build hook** to reach the site.
+- **Publishing in Sanity reaches the site through a webhook** that starts the
+  GitHub Actions deploy, five minutes later.
 - `build: { format: 'file' }` and `trailingSlash: 'never'`, so URLs emit as
   `/work.html` and canonicals omit the trailing slash. `publicPathFromAstro`
   maps an output filename back to its public route, and everything that builds a
   URL goes through it. Keep the two settings and that helper in step.
 
-The only routes that run on request are the ones that opt out with
-`export const prerender = false`: `api/recommend.ts` and `api/contact.ts`, both thin
-wrappers over `src/server/forms.ts`. On AWS the same handlers run in the forms
-Lambda (`infra/functions/forms.ts`) behind CloudFront at `/api/*`.
+The only code that runs on request is the two form handlers in
+`src/server/forms.ts`, in the forms Lambda (`infra/functions/forms.ts`) behind
+CloudFront at `/api/*`. No Astro route opts out of prerendering.
 
 One request-time behaviour sits above the build rather than inside it.
-`netlify/edge-functions/markdown.ts` reads the `Accept` header and serves a
+The CloudFront edge function reads the `Accept` header and serves a
 markdown representation to anything that asks for `text/markdown`, which is how
 a prerendered page negotiates a format it cannot decide for itself.
 
@@ -195,9 +195,10 @@ an inline style attribute.
 `markdown: { syntaxHighlight: false }` is set and code blocks render as plain
 `<pre><code>` on the monospace token.
 
-**Legacy URL policy lives only in `netlify.toml`.** Every rule carries `status`
+**Legacy URL policy lives only in `infra/redirects.ts`.** Every rule carries `status`
 and `force = true`. There is no second copy in Astro's `redirects` config,
-because that emits meta-refresh pages that outrank the Netlify rules.
+because that emits meta-refresh pages, and the edge function answers before
+S3 is asked.
 `tests/redirects.test.ts` asserts every site-relative target exists in the build.
 `/writing` redirects to `/work?type=writing`, retaining query parameters.
 Its local HTML fallback shares `/work`'s canonical and is marked noindex,
@@ -242,7 +243,8 @@ runs after `astro build` and converts each page's `<main>` into a `.md` file
 beside it, so `/about.html` gains `/about.md`. Nothing writes markdown by hand:
 a twin cannot drift from its page, and `/privacy` and `/terms` need no second
 copy of text the templates own. `Base.astro` advertises the twin and
-`netlify/edge-functions/markdown.ts` resolves it, both through the same mapping,
+the CloudFront edge function resolves it, both through the same mapping
+(`src/site/markdownTwin.ts`),
 which `tests/build-output.test.ts` asserts they agree on.
 
 **Content validation fails the build.** `getWorkStories`, `getPosts`,
@@ -304,15 +306,9 @@ If the header grows, change that token with it.
   site sets no cookies and keeps only the theme choice in local storage.
 - **Content negotiation happens at the edge, not in a route.** On CloudFront it
   is a rewrite in the `StaticSite` viewer-request function, before the cache
-  lookup, so the markdown is cached under its own key. On Netlify the edge
-  function passes anything that is not a markdown request straight through, so
-  HTML keeps the headers `netlify.toml` sets and the site does not depend on the
-  function succeeding. Only the markdown branch sets `Vary: Accept`, because
-  only it varies. Its path config lives in its own `config` export, like the
-  scheduled function's schedule. Local development disables the adapter's Edge Functions emulator in
-  `astro.config.ts`, avoiding its Deno runtime requirement. The wiring
-  can only be confirmed on a deploy preview; the branch logic is unit-tested
-  against a stubbed context in `tests/markdown-negotiation.test.ts`.
+  lookup, so the markdown is cached under its own key and the `.md` object's
+  own content type answers. The rewrite logic is unit-tested in
+  `hosting-infra`; the wiring can only be confirmed on CloudFront.
 - **The teaser videos are static files, and they do not autoplay themselves.**
   `public/media/thecity-teaser.mp4` and `public/media/youinc-teaser.mp4` back
   two homepage features, keyed by slug in `src/pages/index.astro`. They are served
@@ -347,8 +343,8 @@ If the header grows, change that token with it.
 ## Security-sensitive
 
 - The full Content-Security-Policy is a per-page `<meta>` element emitted by
-  Astro's `security.csp`. The HTTP header (in `netlify.toml`, and
-  `CSP_HEADER` in `infra/lib/config.ts`) carries only
+  Astro's `security.csp`. The HTTP header (`CSP_HEADER` in
+  `infra/lib/config.ts`) carries only
   `frame-ancestors 'none'`, which a meta element cannot express. A header that
   also named `script-src` would be enforced alongside the meta policy and would
   block the hashed theme script.
@@ -356,5 +352,5 @@ If the header grows, change that token with it.
   Origin Access Control cannot sign a browser's POST. CloudFront adds an
   `x-origin-verify` header from SSM, and `infra/functions/http.ts` compares it in
   constant time; a request without it gets a 401.
-- Never commit secrets. `RESEND_API_KEY` and `NOTIFICATION_FROM` are set in
-  Netlify and in SSM Parameter Store, and read through `src/server/secrets.ts`.
+- Never commit secrets. `RESEND_API_KEY` and `NOTIFICATION_FROM` are SSM
+  parameters, read through `src/server/secrets.ts`.
