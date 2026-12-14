@@ -21,7 +21,9 @@ interface Props {
 
 const { cover, priority = false, compact = false, elevated = false, sizes } = Astro.props;
 
+// Keep the intrinsic fallback for originals smaller than the first standard width.
 const WIDTHS = [640, 960, 1280, 1920];
+if (cover.kind === 'image' && cover.image.asset.width >= 640) WIDTHS.unshift(400);
 const SIZES = sizes ?? (compact
   ? '(min-width: 52rem) 24rem, 100vw'
   : '(min-width: 52rem) 40rem, 100vw');
