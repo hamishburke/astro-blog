@@ -9,6 +9,7 @@
 ### Changed
 
 - Share enhanced form delivery handling and require `{ok:true}` before dropping visitor input. A fallback HTML page is not a receipt. Clear stale recommendation limit feedback on edit (733430b).
+- Close mobile navigation on outside focus without stealing it. Verified menu link to All at 390px, including screenshots; 208 tests pass (f149976).
 
 ### Considered and rejected
 
