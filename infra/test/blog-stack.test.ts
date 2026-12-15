@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
@@ -53,14 +54,14 @@ test('/api/* goes to the forms function URL, uncached, with the origin secret he
   const t = template();
   t.hasResourceProperties('AWS::CloudFront::Distribution', {
     DistributionConfig: Match.objectLike({
-      CacheBehaviors: [
+      CacheBehaviors: Match.arrayWith([
         Match.objectLike({
           PathPattern: '/api/*',
           AllowedMethods: Match.arrayWith(['POST']),
           CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad', // Managed-CachingDisabled
           ViewerProtocolPolicy: 'https-only',
         }),
-      ],
+      ]),
       Origins: Match.arrayWith([
         Match.objectLike({
           OriginCustomHeaders: [Match.objectLike({ HeaderName: 'x-origin-verify' })],
@@ -89,6 +90,46 @@ test('the forms function is capped, ARM, Node 22, and reads only its own paramet
       ]),
     },
   });
+});
+
+test('/edit and /edit/* go to the editor, uncached', () => {
+  const t = template();
+  for (const path of ['/edit', '/edit/*']) {
+    t.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        CacheBehaviors: Match.arrayWith([
+          Match.objectLike({
+            PathPattern: path,
+            AllowedMethods: Match.arrayWith(['POST']),
+            CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad', // Managed-CachingDisabled
+            ViewerProtocolPolicy: 'redirect-to-https',
+          }),
+        ]),
+      }),
+    });
+  }
+});
+
+test('only the editor can read the Sanity token, and it cannot read the Resend key', () => {
+  const t = template();
+  t.hasResourceProperties('AWS::Lambda::Function', {
+    ReservedConcurrentExecutions: 5,
+    Environment: {
+      Variables: Match.objectLike({
+        PASSWORD_PARAMETER: PARAMETERS.editorPassword,
+        SANITY_TOKEN_PARAMETER: PARAMETERS.sanityToken,
+      }),
+    },
+  });
+  const policies = Object.entries(t.findResources('AWS::IAM::Policy'));
+  const holders = (name: string) =>
+    policies.filter(([, policy]) => JSON.stringify(policy).includes(`parameter${name}`)).map(([id]) => id);
+  const [editor, ...others] = holders(PARAMETERS.sanityToken);
+  assert.match(editor ?? '', /^Editor/);
+  assert.deepEqual(others, []);
+  assert.deepEqual(holders(PARAMETERS.editorPassword), [editor]);
+  assert.equal(holders(PARAMETERS.resendApiKey).length, 1);
+  assert.notEqual(holders(PARAMETERS.resendApiKey)[0], editor);
 });
 
 test('formsConcurrency 0 leaves the function unreserved for a new account', () => {

@@ -46,11 +46,12 @@ const ordered = [...books].sort(
   (a, b) => (a.order ?? 1000) - (b.order ?? 1000) || a.title.localeCompare(b.title),
 );
 
-/** Currently reading first, then the queue, then the archive. */
+/** Currently reading first, then the queue, the archive, and the ones put down. */
 const groups = [
   { status: 'reading' as const, heading: copy.groups.reading },
   { status: 'to-read' as const, heading: copy.groups.toRead },
   { status: 'read' as const, heading: copy.groups.read },
+  { status: 'stopped' as const, heading: copy.groups.stopped ?? 'Stopped' },
 ];
 
 const grouped = groups
@@ -91,7 +92,7 @@ const grouped = groups
   {
     grouped.map((group) => (
       <section
-        class:list={["reading__group", `reading__group--${group.status}`]}
+        class:list={["reading__group", `reading__group--${group.status === 'stopped' ? 'read' : group.status}`]}
         aria-labelledby={`reading-${group.status}`}
       >
         <h2 id={`reading-${group.status}`}>{group.heading}</h2>

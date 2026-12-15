@@ -28,7 +28,13 @@ export const readingPage = defineType({
       title: 'Group headings',
       type: 'object',
       validation: (r) => r.required(),
-      fields: [line('reading', 'Reading now', 40), line('toRead', 'Next', 40), line('read', 'Read', 40)],
+      fields: [
+        line('reading', 'Reading now', 40),
+        line('toRead', 'Next', 40),
+        line('read', 'Read', 40),
+        // Optional, because the published document predates it. The page falls back to "Stopped".
+        defineField({ name: 'stopped', title: 'Stopped', type: 'string', validation: (r) => r.max(40) }),
+      ],
     }),
     defineField({
       name: 'recommend',

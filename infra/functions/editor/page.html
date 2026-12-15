@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<title>Books</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6f7f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d0c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Books">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.svg">
+<style nonce="__NONCE__">
+/* The colours are the site's own roles (src/styles/themes.css). */
+@font-face{font-family:Geist;src:url(/edit/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0b0d0c);--up:light-dark(#fdfdfb,#121614);--in:light-dark(#eceee6,#1b211e);--ink:light-dark(#10130f,#f2f5ef);--dim:light-dark(#545c52,#aab3ac);--line:light-dark(#e0e3d9,#2b332e);--ctl:light-dark(#7f887e,#69736b);--act:light-dark(#b4442a,#e96b50);--on:light-dark(#fdfdfb,#100b09)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+#app,#foot{width:100%;max-width:560px;margin:0 auto}
+#app{padding:calc(20px + env(safe-area-inset-top)) 20px calc(130px + env(safe-area-inset-bottom))}
+h1{font-size:46px;line-height:1.02;letter-spacing:-.035em;font-weight:600;margin:0}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.02em;font-weight:600;margin:38px 0 12px}
+h3{font-size:22px;line-height:1.15;letter-spacing:-.02em;font-weight:600;margin:0}
+p{margin:0}.dim{color:var(--dim)}.sm{font-size:14px;line-height:1.45}.gap{margin-top:16px}.wide{margin-top:28px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:1px solid var(--ctl);border-radius:4px;font-weight:500;text-align:center}
+.btn.go{background:var(--act);border-color:var(--act);color:var(--on)}
+button:disabled{opacity:.45}.link{color:var(--act);font-weight:500}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1}.ends{justify-content:space-between}
+.cover{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:2px;background:var(--in)}
+.blank{display:flex;align-items:flex-end;padding:10px;font-size:14px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.find{display:flex;align-items:center;width:100%;min-height:54px;margin-top:20px;padding:0 16px;border:1px solid var(--ctl);border-radius:4px;background:var(--up);color:var(--dim)}
+.lane{position:relative;margin:0 -20px;background:var(--in);color:var(--on);overflow:hidden}
+.lane+.lane{margin-top:2px}
+.lane b{opacity:0;position:absolute;inset:0 auto 0 24px;display:flex;align-items:center;font-weight:600}
+.lane.drag{background:var(--act)}.lane.drag b{opacity:1}
+.now{position:relative;display:grid;grid-template-columns:44% 1fr;gap:18px;padding:18px 20px;background:var(--in);color:var(--ink);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.now.back{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.now>div{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.now .btn{width:100%;padding:0 10px}.now .btn:first-of-type{margin-top:auto}
+.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.shelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -20px;padding:2px 20px 10px;scroll-padding-left:20px;scrollbar-width:none}
+.shelf button{flex:0 0 116px;scroll-snap-align:start}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}
+.bk{align-self:start}.bk>span:last-child{display:block;margin-top:7px;font-size:14px;line-height:1.25;font-weight:500}
+#foot{position:fixed;inset:auto 0 0;background:var(--up);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+#foot:empty{display:none}
+#bar{display:flex;align-items:center;gap:10px;padding:10px 20px;min-height:64px}
+#bar .x{flex:1;font-weight:500}#bar .btn{min-height:44px}
+#say{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;gap:16px;padding:4px 18px;min-height:52px;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:4px;font-weight:500}
+#say:empty{display:none}#say button{text-decoration:underline;text-underline-offset:3px;flex:none}
+dialog{width:100%;max-width:560px;max-height:none;height:100%;margin:0 auto;border:0;padding:0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog.half{height:auto;max-height:92%;margin:auto auto 0;border-radius:12px 12px 0 0}
+dialog::backdrop{background:#070908b3}
+.in{padding:calc(8px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}
+.half .in{padding-top:8px}
+input,textarea{width:100%;border:1px solid var(--ctl);border-radius:4px;background:var(--up);padding:13px 14px;font-size:17px;line-height:1.5}
+textarea{display:block;resize:none;min-height:140px}
+label{display:block;font-weight:500;margin:20px 0 8px}
+.hit{display:grid;grid-template-columns:58px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.hit b{display:block;line-height:1.25;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+.seg button{min-height:44px;border:1px solid var(--ctl);border-radius:4px;text-align:center;font-size:15px;font-weight:500;line-height:1.1}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bkh{display:grid;grid-template-columns:104px 1fr;gap:18px;align-items:end;margin-bottom:20px}
+.lst{list-style:none;margin:0 0 22px;padding:0}.lst li{padding:12px 0;border-bottom:1px solid var(--line)}
+.hide{position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><h1>Books.</h1></main>
+<div id="foot" role="status"></div>
+<div id="say" role="status"></div>
+<dialog id="dlg" aria-label="Book"></dialog>
+<script nonce="__NONCE__">
+{
+const $ = (q) => document.querySelector(q);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const copy = (o) => JSON.parse(JSON.stringify(o));
+const app = $('#app'), foot = $('#foot'), dlg = $('#dlg'), say = $('#say');
+const NAMES = { reading: 'Reading now', 'to-read': 'Next', read: 'Read', stopped: 'Stopped' };
+const DRAFT = 'book-editor-draft-1';
+
+/** `base` is what Sanity holds, `books` what is on screen. Publishing sends the difference. */
+let base = [], books = [], undo = [], before = null, state = '', timer, poll, results = [], asked = 0;
+
+const api = async (path, body) => {
+  let response;
+  try {
+    response = await fetch(`/edit/api/${path}`, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  } catch { throw { code: 'offline' }; }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw { code: data.error || 'failed' };
+  return data;
+};
+const WHY = {
+  offline: 'No connection. Your changes are still here.',
+  no_password: 'The editor isn’t set up yet: it needs its password.',
+  no_sanity_token: 'The editor isn’t set up yet: it needs its Sanity token.',
+  sanity_refused: 'Sanity refused the editor’s token. It may need replacing.',
+  changed_elsewhere: 'A book changed somewhere else. I’ve loaded the latest, so check your changes and publish again.',
+  search_failed: 'Book search isn’t answering. Try again, or add the book by hand.',
+  wrong_password: 'That password isn’t right.',
+};
+const why = (e) => WHY[e?.code] || 'That didn’t work. Your changes are still here, so try again.';
+
+/* ------------------------------------------------------------- the list */
+const sort = (l) => l.sort((a, b) => (a.order ?? 1000) - (b.order ?? 1000) || a.title.localeCompare(b.title));
+const by = (s, l = books) => l.filter((b) => b.status === s);
+const find = (id, l = books) => l.find((b) => b.id === id);
+/** Front of a group is one below its lowest order, so nothing else has to move. */
+const front = (s, id) => Math.min(1, ...by(s).filter((b) => b.id !== id).map((b) => b.order ?? 1000)) - 1;
+const FIELDS = ['status', 'note', 'order'];
+
+const diff = (from, to) => ({
+  change: to.flatMap((b) => {
+    const p = find(b.id, from);
+    if (!p) return [];
+    const set = Object.fromEntries(FIELDS.filter((k) => b[k] != null && b[k] !== p[k]).map((k) => [k, b[k]]));
+    return Object.keys(set).length ? [{ id: b.id, rev: p.rev, set }] : [];
+  }),
+  remove: from.filter((b) => !find(b.id, to)).map(({ id, rev }) => ({ id, rev })),
+  add: to.filter((b) => !find(b.id, from)).map((b) => ({
+    id: b.id, title: b.title, author: b.author, status: b.status, note: b.note, order: b.order ?? 1000,
+    link: b.link || '', sharedNote: b.sharedNote || '',
+    ...(b.asset ? { asset: b.asset } : b.coverId ? { cover: b.coverId } : {}),
+  })),
+});
+const apply = (list, d) => {
+  const out = copy(list).filter((b) => !d.remove.some((r) => r.id === b.id));
+  for (const c of d.change) Object.assign(find(c.id, out) ?? {}, c.set);
+  for (const a of d.add) if (!find(a.id, out)) out.push({ ...a, coverId: a.cover, cover: null });
+  return sort(out);
+};
+const size = (d) => d.change.length + d.remove.length + d.add.length;
+
+const keep = () => {
+  const d = diff(base, books);
+  try { size(d) ? localStorage.setItem(DRAFT, JSON.stringify(d)) : localStorage.removeItem(DRAFT); } catch { /* Private mode. */ }
+};
+const load = (list) => {
+  base = sort(copy(list));
+  books = copy(base);
+  undo = [];
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT));
+    if (d?.change && d.remove && d.add) books = apply(base, d);
+  } catch { /* No draft, or one that no longer reads. */ }
+};
+const commit = (message, fn) => {
+  undo.push(JSON.stringify(books));
+  fn();
+  sort(books);
+  if (state !== 'saving') { clearTimeout(poll); state = ''; }
+  keep();
+  draw();
+  tell(message, 'undo');
+};
+const tell = (message, action) => {
+  clearTimeout(timer);
+  say.innerHTML = `<span>${esc(message)}</span>${action ? `<button data-a="${action}">Undo</button>` : ''}`;
+  timer = setTimeout(() => { say.innerHTML = ''; }, 6000);
+};
+const changes = () => [
+  ...books.filter((b) => !find(b.id, base)).map((b) => `Added ${b.title} to ${NAMES[b.status]}`),
+  ...diff(base, books).change.flatMap(({ id, set }) => {
+    const t = find(id).title;
+    return [set.status && `Moved ${t} to ${NAMES[set.status]}`, 'note' in set && `Changed your note on ${t}`, !set.status && 'order' in set && `Moved ${t} to the front`].filter(Boolean);
+  }),
+  ...base.filter((b) => !find(b.id)).map((b) => `Removed ${b.title}`),
+];
+
+/* ------------------------------------------------------------- drawing */
+const cover = (b) => {
+  const src = b.cover ? `${b.cover}?w=400&h=600&fit=crop&auto=format` : b.coverId ? `https://covers.openlibrary.org/b/id/${Number(b.coverId)}-M.jpg` : '';
+  return src ? `<img class="cover" src="${esc(src)}" alt="" draggable="false" loading="lazy">` : `<span class="cover blank">${esc(b.title)}</span>`;
+};
+const tile = (b) => `<button class="bk" data-a="book" data-id="${esc(b.id)}" aria-label="${esc(b.title)}">${cover(b)}<span>${esc(b.title)}</span></button>`;
+const draw = () => {
+  app.innerHTML = `<h1>Books.</h1><button class="find" data-a="search">Add a book</button>
+  <h2>Reading now</h2>${by('reading').map((b) => `<div class="lane"><b>Finished</b><div class="now" data-id="${esc(b.id)}">${cover(b)}<div>
+    <h3>${esc(b.title)}</h3><p class="dim">${esc(b.author)}</p><p class="sm clamp">${esc(b.note)}</p>
+    <button class="link" data-a="book" data-id="${esc(b.id)}">${b.note ? 'Edit note' : 'Add a note'}</button>
+    <button class="btn" data-a="end" data-s="read" data-id="${esc(b.id)}">Finished it</button>
+    <button class="btn" data-a="end" data-s="stopped" data-id="${esc(b.id)}">Stopped it</button></div></div></div>`).join('') || '<p class="dim">Nothing on the go. Tap a book in Next to start it.</p>'}
+  <h2>Next</h2><div class="shelf">${by('to-read').map(tile).join('') || '<p class="dim">Nothing lined up.</p>'}</div>
+  <h2>Read</h2><div class="grid">${by('read').map(tile).join('')}</div>
+  ${by('stopped').length ? `<h2>Stopped</h2><div class="grid">${by('stopped').map(tile).join('')}</div>` : ''}
+  <div class="row ends wide"><button class="link" data-a="reload">Refresh</button><button class="link" data-a="logout">Sign out</button></div>`;
+  bar();
+};
+const bar = () => {
+  const n = changes().length;
+  foot.innerHTML = state === 'saving' ? '<div id="bar"><span class="x">Saving…</span></div>'
+    : state ? `<div id="bar"><span class="x">${{ building: 'Saved. Updating your site…', live: 'It’s live.', slow: 'Saved, but the site hasn’t updated yet.' }[state]}</span>${state === 'live' ? '<a class="btn" href="/reading" target="_blank" rel="noopener">View</a>' : ''}<button class="btn" data-a="revert">Undo</button></div>`
+    : n ? `<div id="bar"><button class="x" data-a="review">${n === 1 ? '1 change' : `${n} changes`}<span class="dim"> · review</span></button><button class="btn go" data-a="publish">Publish</button></div>` : '';
+};
+const show = (html, half) => {
+  dlg.className = half ? 'half' : '';
+  dlg.innerHTML = `<div class="in">${html}</div>`;
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+};
+const shut = () => dlg.close();
+const grow = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+
+/* ------------------------------------------------------------- one book */
+const sheet = (id, ended) => {
+  const b = find(id);
+  if (!b) return;
+  const shares = !b.note && b.sharedNote && books.find((x) => x.sharedNote === b.sharedNote && x.status === b.status && x.id !== id);
+  show(`<div class="top"><button class="link" data-a="shut">Close</button><button class="link" data-a="note" data-id="${esc(id)}">Save</button></div>
+  <div class="bkh">${cover(b)}<div><h3>${esc(b.title)}</h3><p class="dim">${esc(b.author)}</p></div></div>
+  ${ended ? '' : segments(`data-a="move" data-id="${esc(id)}"`, b.status)}
+  <label for="note">${b.status === 'stopped' ? 'Why did you stop?' : 'What stayed with you?'}</label>
+  <textarea id="note" maxlength="5000" placeholder="Type, or use the mic on your keyboard">${esc(b.note)}</textarea>
+  ${shares ? `<p class="dim sm gap">On the site this shares a card with ${esc(shares.title)}, so that book’s note shows.</p>` : ''}
+  <div class="row gap"><button class="btn go" data-a="note" data-id="${esc(id)}">Save note</button></div>
+  ${ended ? '' : `<div class="row ends gap">${b.status === 'to-read' && by('to-read')[0] !== b ? `<button class="link" data-a="first" data-id="${esc(id)}">Read this next</button>` : ''}<button class="link" data-a="remove" data-id="${esc(id)}">Remove from site</button></div>`}`);
+  grow($('#note'));
+  if (ended) $('#note').focus();
+};
+const segments = (attributes, current) => `<div class="seg">${Object.entries(NAMES).map(([s, name]) => `<button ${attributes} data-s="${s}" ${current ? `aria-pressed="${s === current}"` : ''}>${name}</button>`).join('')}</div>`;
+const put = (b, s) => { b.order = front(s, b.id); b.status = s; };
+const end = (id, s) => { commit(s === 'read' ? 'Finished' : 'Stopped', () => put(find(id), s)); sheet(id, true); };
+
+/* ------------------------------------------------------------- adding */
+const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').trim();
+const openSearch = () => {
+  results = [];
+  show(`<div class="top"><button class="link" data-a="shut">Close</button></div>
+  <label for="q">Title or author</label><input id="q" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search"><div id="hits" aria-live="polite"></div>`);
+  $('#q').focus();
+};
+const byHand = (message) => `<p class="gap">${esc(message)}</p><label for="t">Title</label><input id="t" autocomplete="off" maxlength="200" value="${esc($('#q').value.trim())}"><label for="w">Author</label><input id="w" autocomplete="off" maxlength="200">${segments('data-a="add" data-i="-1"')}`;
+const drawHits = () => {
+  $('#hits').innerHTML = results.map((r, i) => {
+    const have = books.find((b) => plain(b.title) === plain(r.title) && plain(b.author) === plain(r.author));
+    return `<div class="hit">${cover({ title: r.title, coverId: r.cover })}<div><b>${esc(r.title)}</b><span class="dim">${esc(r.author)}</span>${have ? `<p class="dim sm">Already in ${NAMES[have.status]}</p>` : segments(`data-a="add" data-i="${i}"`)}</div></div>`;
+  }).join('') + (results.length ? '<button class="link gap" data-a="hand">Not here? Add it by hand</button>' : byHand('Nothing found, so add it by hand.'));
+};
+let typing;
+const search = (q) => {
+  clearTimeout(typing);
+  const mine = ++asked;
+  if (q.trim().length < 2) { $('#hits').innerHTML = ''; return; }
+  typing = setTimeout(async () => {
+    if (!$('#hits')) return;
+    if (!results.length) $('#hits').innerHTML = '<p class="dim gap">Searching…</p>';
+    let found, failed;
+    try { found = (await api(`search?q=${encodeURIComponent(q.trim())}`)).results; } catch (e) { failed = e; }
+    if (mine !== asked || !$('#hits')) return;
+    if (failed?.code === 'signed_out') return login();
+    results = found ?? [];
+    if (failed) $('#hits').innerHTML = byHand(why(failed)); else drawHits();
+  }, 350);
+};
+const newId = (title) => `book-${plain(title).replace(/ +/g, '-').slice(0, 60)}-${crypto.randomUUID().slice(0, 8)}`;
+
+/* ------------------------------------------------------------- publishing */
+const send = async (d, previous) => {
+  const shown = copy(books);
+  state = 'saving';
+  say.innerHTML = '';
+  bar();
+  try {
+    const saved = await api('publish', d);
+    before = previous;
+    base = sort(copy(saved.books));
+    // Anything changed while this was saving is still waiting to be published.
+    books = apply(base, diff(shown, books));
+    undo = [];
+    keep();
+    state = size(diff(base, books)) ? '' : 'building';
+    draw();
+    if (state) watch(saved.at, Date.now());
+  } catch (e) {
+    state = '';
+    if (e?.code === 'signed_out') return login();
+    if (e?.code === 'changed_elsewhere') { keep(); await start(); }
+    bar();
+    tell(why(e));
+  }
+};
+/** The site is live once its reading page is newer than the publish. */
+const watch = (at, began) => {
+  clearTimeout(poll);
+  poll = setTimeout(async () => {
+    try {
+      const page = await fetch('/reading', { method: 'HEAD', cache: 'no-store' });
+      if (Date.parse(page.headers.get('last-modified')) > at) state = 'live';
+    } catch { /* Try again on the next pass. */ }
+    if (state === 'building' && Date.now() - began > 300000) state = 'slow';
+    bar();
+    if (state === 'building' || (state === 'slow' && Date.now() - began < 1800000)) watch(at, began);
+  }, 8000);
+};
+
+/* ------------------------------------------------------------- signing in */
+const login = (message = '') => {
+  if (dlg.open) shut();
+  foot.innerHTML = '';
+  app.innerHTML = `<h1>Books.</h1><form id="login"><input class="hide" name="username" autocomplete="username" value="hamish" tabindex="-1" aria-hidden="true" readonly>
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><div class="row gap"><button class="btn go">Sign in</button></div><p class="gap" role="alert">${esc(message)}</p></form>`;
+};
+const start = async () => {
+  try {
+    load((await api('books')).books);
+    draw();
+  } catch (e) {
+    if (e?.code === 'signed_out') return login();
+    if (e?.code === 'no_password') return login(why(e));
+    app.innerHTML = `<h1>Books.</h1><p class="gap">${esc(why(e))}</p><div class="row gap"><button class="btn" data-a="reload">Try again</button></div>`;
+  }
+};
+
+const ACTIONS = {
+  search: openSearch, shut,
+  book: (d) => sheet(d.id),
+  end: (d) => end(d.id, d.s),
+  note: (d) => { const b = find(d.id), note = $('#note').value.trim(); shut(); if (note !== b.note) commit('Note saved', () => { b.note = note; }); },
+  move: (d) => {
+    const b = find(d.id), note = $('#note').value.trim();
+    if (b.status === d.s) return;
+    commit(`Moved to ${NAMES[d.s]}`, () => { b.note = note; put(b, d.s); });
+    if (d.s === 'read' || d.s === 'stopped') sheet(d.id, true); else shut();
+  },
+  first: (d) => { shut(); commit('Up next', () => put(find(d.id), 'to-read')); },
+  remove: (d) => { shut(); commit('Removed', () => { books = books.filter((b) => b.id !== d.id); }); },
+  hand: () => { results = []; $('#hits').innerHTML = byHand('Add it by hand.'); },
+  add: (d) => {
+    const r = results[d.i], title = r ? r.title : $('#t').value.trim(), author = r ? r.author : $('#w').value.trim();
+    if (!title) return $('#t').focus();
+    if (!author) return $('#w').focus();
+    shut();
+    commit(`Added to ${NAMES[d.s]}`, () => {
+      const b = { id: newId(title), title, author, note: '', link: '', sharedNote: '', coverId: r?.cover || undefined };
+      put(b, d.s);
+      books.push(b);
+    });
+  },
+  undo: () => { if (!undo.length) return; books = JSON.parse(undo.pop()); keep(); draw(); tell('Undone'); },
+  review: () => show(`<div class="top"><h3>Ready to publish</h3><button class="link" data-a="shut">Close</button></div><ul class="lst">${changes().map((c) => `<li>${esc(c)}</li>`).join('')}</ul><div class="row"><button class="btn" data-a="discard">Discard all</button><button class="btn go" data-a="publish">Publish</button></div>`, true),
+  discard: () => { shut(); commit('Discarded', () => { books = copy(base); }); },
+  publish: () => { if (dlg.open) shut(); if (state !== 'saving') send(diff(base, books), copy(base)); },
+  revert: () => { if (before && state !== 'saving') send(diff(base, before), null); },
+  reload: start,
+  logout: async () => { try { await api('logout', {}); } catch { /* Signed out or offline: show the form either way. */ } login(); },
+};
+document.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-a]');
+  if (button) ACTIONS[button.dataset.a]?.(button.dataset);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'q') search(e.target.value);
+  if (e.target.id === 'note') grow(e.target);
+});
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector('button');
+  button.disabled = true;
+  try { await api('login', { password: $('#password').value }); await start(); } catch (error) { login(why(error)); }
+});
+
+/* Swipe a book you're reading to the right to finish it. */
+let swipe = null;
+app.addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('.now');
+  if (card && !e.target.closest('button')) swipe = { card, x: e.clientX, by: 0, id: e.pointerId };
+});
+addEventListener('pointermove', (e) => {
+  if (swipe?.id !== e.pointerId) return;
+  swipe.by = Math.max(0, e.clientX - swipe.x);
+  swipe.card.classList.remove('back');
+  swipe.card.parentNode.classList.toggle('drag', swipe.by > 4);
+  swipe.card.style.transform = `translateX(${swipe.by}px)`;
+});
+const release = (e) => {
+  if (swipe?.id !== e.pointerId) return;
+  const { card, by: distance } = swipe;
+  swipe = null;
+  card.classList.add('back');
+  card.style.transform = '';
+  if (e.type === 'pointerup' && distance > 110) end(card.dataset.id, 'read');
+  else setTimeout(() => card.parentNode?.classList.remove('drag'), 200);
+};
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+start();
+}
+</script>
+</body>
+</html>

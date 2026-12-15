@@ -6,7 +6,7 @@ CDK app that hosts hamishburke.com on AWS (ap-southeast-2) through
 | Stack | Region | What it is |
 | --- | --- | --- |
 | `BlogCertificate` | us-east-1 | TLS certificate for `hamishburke.com` and `www`, validated by CNAME in Cloudflare |
-| `BlogSite` | ap-southeast-2 | `StaticSite` (private S3 bucket, CloudFront, edge function with the legacy redirects and markdown negotiation, GitHub deploy role) plus the forms Lambda at `/api/*` |
+| `BlogSite` | ap-southeast-2 | `StaticSite` (private S3 bucket, CloudFront, edge function with the legacy redirects and markdown negotiation, GitHub deploy role) plus the forms Lambda at `/api/*` and the reading list editor at `/edit` |
 
 The site itself is uploaded by `.github/workflows/deploy-aws.yml`, not by CDK.
 CDK only creates the infrastructure, so you run it from your laptop when the
@@ -199,6 +199,28 @@ Then submit both forms in a browser, with JavaScript on and off.
 Putting the two DNS records back is the rollback until you do this. In Netlify,
 remove the custom domain, then delete the site. In Sanity, delete the webhook
 that calls Netlify's build hook. Then merge the Netlify clean-up PR.
+
+## The reading list editor
+
+`https://hamishburke.com/edit` is a phone page for the books, run by its own
+Lambda (`functions/editor/`). It writes to Sanity, so publishes reach the site
+through the webhook in step 9. It needs two parameters, and says which one is
+missing until they exist. No deploy is needed after creating or changing them;
+a change takes hold within five minutes.
+
+In Sanity (manage.sanity.io, project qnuj1c4o, API, Tokens) add a token called
+`phone editor` with the **Editor** role, copy it, then:
+
+```bash
+aws ssm put-parameter --region ap-southeast-2 --name /hamishburke/sanity-editor-token \
+  --type SecureString --overwrite --value "$(pbpaste)"
+P=$(openssl rand -base64 24) && aws ssm put-parameter --region ap-southeast-2 \
+  --name /hamishburke/editor-password --type SecureString --overwrite --value "$P" \
+  && printf %s "$P" | pbcopy && echo 'Password copied: save it in 1Password'
+```
+
+A login lasts 180 days. To sign every phone out, run the second command again:
+sessions are signed with the password.
 
 ## Later deploys
 
