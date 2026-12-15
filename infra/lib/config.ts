@@ -12,6 +12,9 @@ export const SITE = {
 /** Public identifiers, the same ones the deploy workflow builds with. */
 export const SANITY = { projectId: 'qnuj1c4o', dataset: 'production' } as const;
 
+/** The repository whose Deploy to AWS workflow the editor starts. */
+export const GITHUB_REPO = 'hamishburke/astro-blog';
+
 /**
  * Parameter Store names. Create them by hand before the first deploy (see the
  * runbook); nothing secret lives in this repository or in a template.
@@ -32,6 +35,10 @@ export const PARAMETERS = {
   editorPassword: '/hamishburke/editor-password',
   /** SecureString. A Sanity token with the Editor role, used only by the editor. */
   sanityToken: '/hamishburke/sanity-editor-token',
+  /** SecureString. A GitHub token with Actions: read and write on astro-blog. */
+  githubToken: '/hamishburke/github-deploy-token',
+  /** SecureString, `<expiry ms>:<digits>`. One-time code for choosing the editor password. */
+  setupCode: '/hamishburke/editor-setup-code',
 } as const;
 
 /**

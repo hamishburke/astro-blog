@@ -13,6 +13,10 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 export const STATUSES = ['reading', 'to-read', 'read', 'stopped'] as const;
 export type Status = (typeof STATUSES)[number];
 
+/** What the editor keeps in Parameter Store. `setup` is a one-time code for choosing the password. */
+export type SecretName = 'password' | 'sanity' | 'github' | 'setup';
+export type Deploy = 'started' | 'off' | 'failed';
+
 export interface EditorDeps {
   /** The page, with __NONCE__ wherever its script and style tags need one. */
   readonly page: string;
@@ -20,9 +24,12 @@ export interface EditorDeps {
   readonly origin: string;
   readonly project: string;
   readonly dataset: string;
-  /** Undefined until the parameter exists: the page then says it isn't set up. */
-  readonly password: () => Promise<string | undefined>;
-  readonly sanityToken: () => Promise<string | undefined>;
+  /** owner/name of the repository whose deploy workflow a publish starts. */
+  readonly repo: string;
+  /** Undefined until the parameter exists: the page then asks for it. */
+  readonly secret: (name: SecretName) => Promise<string | undefined>;
+  /** Saves a secret, or deletes it when given undefined. */
+  readonly store: (name: SecretName, value: string | undefined) => Promise<void>;
   readonly fetch: typeof fetch;
   readonly now: () => number;
 }
@@ -31,6 +38,8 @@ const COOKIE = '__Secure-edit';
 const SESSION_SECONDS = 180 * 24 * 60 * 60;
 const MAX_BODY = 200_000;
 const MAX_COVER = 8_000_000;
+const MIN_PASSWORD = 20;
+const WORKFLOW = 'deploy-aws.yml';
 const API_VERSION = '2024-01-01';
 
 const ID = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/;
@@ -115,8 +124,8 @@ function edits(value: unknown): Fields {
 // --------------------------------------------------------------------- handler
 
 export function createEditor(deps: EditorDeps): (request: Request) => Promise<Response> {
-  const sanity = async (path: string, init: RequestInit = {}): Promise<Fields> => {
-    const token = await deps.sanityToken();
+  const sanity = async (path: string, init: RequestInit = {}, given?: string): Promise<Fields> => {
+    const token = given ?? (await deps.secret('sanity'));
     if (!token) throw new Refused(503, 'no_sanity_token');
     const response = await deps.fetch(`https://${deps.project}.api.sanity.io/v${API_VERSION}${path}`, {
       ...init,
@@ -243,7 +252,93 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
       mutations.push({ create: { _id: id, _type: 'book', ...fields, ...(ref ? { coverImage: image(ref) } : {}) } });
     }
     await sanity(`/data/mutate/${deps.dataset}?visibility=sync`, { method: 'POST', body: JSON.stringify({ mutations }) });
-    return json(200, { ok: true, at: deps.now(), books: await books() });
+    const at = deps.now();
+    return json(200, { ok: true, at, books: await books(), deploy: await deploy() });
+  };
+
+  /**
+   * Starts the deploy workflow, the same one a push to main runs. The token
+   * needs only Actions: read and write on the one repository, so it cannot
+   * change any code.
+   */
+  const deploy = async (given?: string): Promise<Deploy> => {
+    const token = given ?? (await deps.secret('github'));
+    if (!token) return 'off';
+    const response = await deps
+      .fetch(`https://api.github.com/repos/${deps.repo}/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: 'application/vnd.github+json',
+          'content-type': 'application/json',
+          'user-agent': 'hamishburke-editor',
+          'x-github-api-version': '2022-11-28',
+        },
+        body: JSON.stringify({ ref: 'main' }),
+        signal: AbortSignal.timeout(10_000),
+      })
+      .catch(() => undefined);
+    if (response?.ok) return 'started';
+    console.error(`GitHub answered ${response?.status ?? 'nothing'}`);
+    return 'failed';
+  };
+
+  /** A dry run proves the token can write books, without writing anything. */
+  const checkSanity = async (token: string): Promise<void> => {
+    const mutations = [{ createIfNotExists: { _id: 'book-editor-token-check', _type: 'book', title: 'Check', author: 'Check', status: 'read' } }];
+    try {
+      await sanity(`/data/mutate/${deps.dataset}?dryRun=true`, { method: 'POST', body: JSON.stringify({ mutations }) }, token);
+    } catch (error) {
+      if (error instanceof Refused && error.code === 'sanity_refused') throw new Refused(400, 'token_refused');
+      throw error;
+    }
+  };
+
+  const settings = async (): Promise<Response> => {
+    const token = await deps.secret('sanity');
+    let state = token ? 'connected' : 'missing';
+    if (token) {
+      try {
+        await sanity(`/data/query/${deps.dataset}?query=${encodeURIComponent('count(*[_type == "book"])')}`);
+      } catch (error) {
+        state = error instanceof Refused && error.code === 'sanity_refused' ? 'refused' : 'unknown';
+      }
+    }
+    return json(200, { sanity: state, github: (await deps.secret('github')) ? 'connected' : 'missing' });
+  };
+
+  const connect = async (body: Fields): Promise<Response> => {
+    if (typeof body.sanity === 'string') {
+      const token = text(body.sanity, 'token', 500, true);
+      await checkSanity(token);
+      await deps.store('sanity', token);
+      return json(200, { ok: true });
+    }
+    if (typeof body.github === 'string') {
+      const token = text(body.github, 'token', 500, true);
+      // Connecting starts one deploy, which is the check that the token works.
+      if ((await deploy(token)) !== 'started') throw new Refused(400, 'token_refused');
+      await deps.store('github', token);
+      return json(200, { ok: true, deploy: 'started' });
+    }
+    return bad('token');
+  };
+
+  const signIn = (password: string): Response => {
+    const expires = String(deps.now() + SESSION_SECONDS * 1000);
+    return json(200, { ok: true }, { 'set-cookie': cookie(`${expires}.${sign(password, expires)}`, SESSION_SECONDS) });
+  };
+
+  /** The code is `<expiry in ms>:<digits>`, made by hand with the command in infra/README.md. */
+  const setup = async (body: Fields): Promise<Response> => {
+    const [expires, code] = (await deps.secret('setup'))?.split(':') ?? [];
+    const given = typeof body.code === 'string' ? body.code.replace(/\D/g, '') : '';
+    if (!code || !(Number(expires) > deps.now()) || !same(given, code)) throw new Refused(401, 'wrong_code');
+    const password = typeof body.password === 'string' ? body.password.trim() : '';
+    if (password.length < MIN_PASSWORD || password.length > 200) throw new Refused(400, 'short_password');
+    await deps.store('password', password);
+    await deps.store('setup', undefined);
+    return signIn(password);
   };
 
   const servePage = (): Response => {
@@ -270,6 +365,9 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
     const url = new URL(request.url);
     const call = `${request.method} ${url.pathname}`;
     if (call === 'GET /edit' || call === 'HEAD /edit') return servePage();
+    if (url.pathname === '/edit/' || url.pathname === '/edit/setup') {
+      return new Response(null, { status: 301, headers: { location: '/edit' } });
+    }
     if (call === 'GET /edit/geist.woff2') {
       return new Response(deps.font as BodyInit, {
         headers: { 'content-type': 'font/woff2', 'cache-control': 'private, max-age=31536000, immutable' },
@@ -278,14 +376,14 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
 
     // Browsers always send Origin with a POST, so a missing one is refused too.
     if (request.method === 'POST' && request.headers.get('origin') !== deps.origin) throw new Refused(400, 'wrong_origin');
-    const password = await deps.password();
-    if (!password || password.length < 20) throw new Refused(503, 'no_password');
+    if (call === 'POST /edit/api/setup') return setup(await readBody(request));
+    const password = await deps.secret('password');
+    if (!password || password.length < MIN_PASSWORD) throw new Refused(503, 'no_password');
 
     if (call === 'POST /edit/api/login') {
       const body = await readBody(request);
       if (typeof body.password !== 'string' || !same(body.password.trim(), password)) throw new Refused(401, 'wrong_password');
-      const expires = String(deps.now() + SESSION_SECONDS * 1000);
-      return json(200, { ok: true }, { 'set-cookie': cookie(`${expires}.${sign(password, expires)}`, SESSION_SECONDS) });
+      return signIn(password);
     }
     if (call === 'POST /edit/api/logout') return json(200, { ok: true }, { 'set-cookie': cookie('', 0) });
 
@@ -296,6 +394,9 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
       return json(200, { results: q.length < 2 ? [] : await search(q) });
     }
     if (call === 'POST /edit/api/publish') return publish(await readBody(request));
+    if (call === 'GET /edit/api/settings') return settings();
+    if (call === 'POST /edit/api/settings') return connect(await readBody(request));
+    if (call === 'POST /edit/api/deploy') return json(200, { deploy: await deploy() });
     throw new Refused(400, 'unknown_route');
   };
 

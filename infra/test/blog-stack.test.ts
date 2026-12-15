@@ -128,6 +128,8 @@ test('only the editor can read the Sanity token, and it cannot read the Resend k
   assert.match(editor ?? '', /^Editor/);
   assert.deepEqual(others, []);
   assert.deepEqual(holders(PARAMETERS.editorPassword), [editor]);
+  assert.deepEqual(holders(PARAMETERS.githubToken), [editor]);
+  assert.deepEqual(holders(PARAMETERS.setupCode), [editor]);
   assert.equal(holders(PARAMETERS.resendApiKey).length, 1);
   assert.notEqual(holders(PARAMETERS.resendApiKey)[0], editor);
 });

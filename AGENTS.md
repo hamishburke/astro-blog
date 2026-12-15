@@ -86,7 +86,9 @@ and no scheduled job.
 
 `/edit` is Hamish's phone editor for the reading list. It exists only on AWS:
 `infra/functions/editor/app.ts` holds the routes, `page.html` the client and
-`lambda.ts` the wiring. `tests/editor.test.ts` covers it. The page's CSP allows
+`lambda.ts` the wiring. `tests/editor.test.ts` covers it. Its password and tokens
+are set from the page and live only in Parameter Store (see `infra/README.md`); a
+publish starts the deploy workflow itself. The page's CSP allows
 only nonced tags, so an inline `style` attribute is dropped without an error. A
 new book status needs adding in `book.ts`, `src/content/types.ts`, the reading
 page, `STATUSES` in `app.ts` and `NAMES` in `page.html`.
