@@ -3,34 +3,53 @@
  * Reached only through CloudFront at /edit, like the forms function (see
  * `../forms.ts` for why the Function URL checks `x-origin-verify`).
  */
-import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
+import { DeleteParameterCommand, GetParameterCommand, PutParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { SITE_URL } from '../../../src/site/config';
 import font from '../../../src/assets/fonts/geist-latin-wght-normal.woff2';
 import { hasOriginSecret, toRequest, type UrlEvent } from '../http';
-import { createEditor } from './app';
+import { createEditor, type SecretName } from './app';
 import page from './page.html';
 
 const ssm = new SSMClient({});
 
+const NAMES: Record<SecretName, string | undefined> = {
+  password: process.env.PASSWORD_PARAMETER,
+  sanity: process.env.SANITY_TOKEN_PARAMETER,
+  github: process.env.GITHUB_TOKEN_PARAMETER,
+  setup: process.env.SETUP_CODE_PARAMETER,
+};
+
 /**
- * Cached for five minutes, so a changed password takes hold without a deploy. A
- * missing parameter is not cached: it means setup is not finished yet.
+ * Cached for five minutes, so a change made from another warm instance takes
+ * hold soon. A missing parameter is not cached: it means setup is not finished.
  */
-function parameter(name: string | undefined): () => Promise<string | undefined> {
-  let value: string | undefined;
-  let until = 0;
-  return async () => {
-    if (value && Date.now() < until) return value;
-    try {
-      const result = await ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true }));
-      value = result.Parameter?.Value?.trim();
-      until = Date.now() + 300_000;
-    } catch (error) {
-      console.error(`Could not read ${name}`, error instanceof Error ? error.name : '');
-      value = undefined;
-    }
+const cache = new Map<SecretName, { value: string; until: number }>();
+
+async function secret(name: SecretName): Promise<string | undefined> {
+  const hit = cache.get(name);
+  if (hit && Date.now() < hit.until) return hit.value;
+  cache.delete(name);
+  try {
+    const result = await ssm.send(new GetParameterCommand({ Name: NAMES[name], WithDecryption: true }));
+    const value = result.Parameter?.Value?.trim();
+    if (value) cache.set(name, { value, until: Date.now() + 300_000 });
     return value;
-  };
+  } catch (error) {
+    if (!(error instanceof Error && error.name === 'ParameterNotFound')) console.error(`Could not read ${NAMES[name]}`, error instanceof Error ? error.name : '');
+    return undefined;
+  }
+}
+
+async function store(name: SecretName, value: string | undefined): Promise<void> {
+  cache.delete(name);
+  if (value === undefined) {
+    await ssm.send(new DeleteParameterCommand({ Name: NAMES[name] })).catch((error: unknown) => {
+      if (!(error instanceof Error && error.name === 'ParameterNotFound')) throw error;
+    });
+    return;
+  }
+  await ssm.send(new PutParameterCommand({ Name: NAMES[name], Value: value, Type: 'SecureString', Overwrite: true }));
+  cache.set(name, { value, until: Date.now() + 300_000 });
 }
 
 const editor = createEditor({
@@ -39,8 +58,9 @@ const editor = createEditor({
   origin: new URL(SITE_URL).origin,
   project: process.env.SANITY_PROJECT_ID ?? '',
   dataset: process.env.SANITY_DATASET ?? '',
-  password: parameter(process.env.PASSWORD_PARAMETER),
-  sanityToken: parameter(process.env.SANITY_TOKEN_PARAMETER),
+  repo: process.env.GITHUB_REPO ?? '',
+  secret,
+  store,
   fetch,
   now: Date.now,
 });

@@ -203,24 +203,31 @@ that calls Netlify's build hook. Then merge the Netlify clean-up PR.
 ## The reading list editor
 
 `https://hamishburke.com/edit` is a phone page for the books, run by its own
-Lambda (`functions/editor/`). It writes to Sanity, so publishes reach the site
-through the webhook in step 9. It needs two parameters, and says which one is
-missing until they exist. No deploy is needed after creating or changing them;
-a change takes hold within five minutes.
+Lambda (`functions/editor/`). Everything it needs is set from the page itself,
+so no secret passes through a terminal or a chat:
 
-In Sanity (manage.sanity.io, project qnuj1c4o, API, Tokens) add a token called
-`phone editor` with the **Editor** role, copy it, then:
+1. Make a one-time setup code, good for a day, and open the page:
 
-```bash
-aws ssm put-parameter --region ap-southeast-2 --name /hamishburke/sanity-editor-token \
-  --type SecureString --overwrite --value "$(pbpaste)"
-P=$(openssl rand -base64 24) && aws ssm put-parameter --region ap-southeast-2 \
-  --name /hamishburke/editor-password --type SecureString --overwrite --value "$P" \
-  && printf %s "$P" | pbcopy && echo 'Password copied: save it in 1Password'
-```
+   ```bash
+   CODE=$(LC_ALL=C tr -dc 0-9 </dev/urandom | head -c 12)
+   aws ssm put-parameter --region ap-southeast-2 --name /hamishburke/editor-setup-code \
+     --type SecureString --overwrite --value "$(( $(date +%s) + 86400 ))000:$CODE" && echo "$CODE"
+   ```
 
-A login lasts 180 days. To sign every phone out, run the second command again:
-sessions are signed with the password.
+   Enter the code and choose a password (let the phone suggest one). The code
+   is deleted once used. Run this again to change a forgotten password; that
+   also signs every phone out, because sessions are signed with the password.
+2. The page then asks for a Sanity token: in Sanity (project qnuj1c4o, API,
+   Tokens) add one called `phone editor` with the **Editor** role. The page
+   checks it with a dry-run write before saving it.
+3. Settings asks for a GitHub token, so each publish starts **Deploy to AWS**:
+   a fine-grained token for `astro-blog` only, with **Actions: Read and write**
+   (it cannot push code). Connecting starts one deploy as the check.
+
+The page saves each one to Parameter Store (`/hamishburke/editor-password`,
+`/hamishburke/sanity-editor-token`, `/hamishburke/github-deploy-token`).
+Settings also has **Update site now**, for changes made in Studio, until the
+Sanity webhook in step 9 exists.
 
 ## Later deploys
 

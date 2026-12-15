@@ -1,6 +1,7 @@
 import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
 import type * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -11,7 +12,7 @@ import { StaticSite } from 'hosting-infra';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REDIRECTS } from '../redirects.ts';
-import { CSP_HEADER, EXTRA_HEADERS, PARAMETERS, PERMISSIONS_POLICY, SANITY, SITE } from './config.ts';
+import { CSP_HEADER, EXTRA_HEADERS, GITHUB_REPO, PARAMETERS, PERMISSIONS_POLICY, SANITY, SITE } from './config.ts';
 
 const infraRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -135,15 +136,23 @@ export class BlogStack extends Stack {
       environment: {
         PASSWORD_PARAMETER: PARAMETERS.editorPassword,
         SANITY_TOKEN_PARAMETER: PARAMETERS.sanityToken,
+        GITHUB_TOKEN_PARAMETER: PARAMETERS.githubToken,
+        SETUP_CODE_PARAMETER: PARAMETERS.setupCode,
+        GITHUB_REPO,
         SANITY_PROJECT_ID: SANITY.projectId,
         SANITY_DATASET: SANITY.dataset,
         ORIGIN_VERIFY: originVerify,
       },
       logGroup: new logs.LogGroup(this, 'EditorLogs', { retention: logs.RetentionDays.ONE_MONTH }),
     });
-    for (const [id, parameterName] of [['EditorPassword', PARAMETERS.editorPassword], ['SanityToken', PARAMETERS.sanityToken]] as const) {
-      ssm.StringParameter.fromSecureStringParameterAttributes(this, id, { parameterName }).grantRead(editor);
-    }
+    // Its settings page saves the password and tokens, so it can also write
+    // them, and delete the one-time setup code once used. Nothing else.
+    const parameter = (name: string) =>
+      this.formatArn({ service: 'ssm', resource: 'parameter', resourceName: name.slice(1) });
+    const own = [PARAMETERS.editorPassword, PARAMETERS.sanityToken, PARAMETERS.githubToken].map(parameter);
+    editor.addToRolePolicy(new iam.PolicyStatement({ actions: ['ssm:GetParameter'], resources: [...own, parameter(PARAMETERS.setupCode)] }));
+    editor.addToRolePolicy(new iam.PolicyStatement({ actions: ['ssm:PutParameter'], resources: own }));
+    editor.addToRolePolicy(new iam.PolicyStatement({ actions: ['ssm:DeleteParameter'], resources: [parameter(PARAMETERS.setupCode)] }));
     const editorOrigin = new origins.FunctionUrlOrigin(editor.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE }), {
       customHeaders: { 'x-origin-verify': originVerify },
       readTimeout: Duration.seconds(45),

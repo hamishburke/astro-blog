@@ -69,6 +69,8 @@ label{display:block;font-weight:500;margin:20px 0 8px}
 .seg button{min-height:44px;border:1px solid var(--ctl);border-radius:4px;text-align:center;font-size:15px;font-weight:500;line-height:1.1}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .bkh{display:grid;grid-template-columns:104px 1fr;gap:18px;align-items:end;margin-bottom:20px}
+a.link{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.note{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:4px;background:var(--up)}
 .lst{list-style:none;margin:0 0 22px;padding:0}.lst li{padding:12px 0;border-bottom:1px solid var(--line)}
 .hide{position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -89,7 +91,7 @@ const NAMES = { reading: 'Reading now', 'to-read': 'Next', read: 'Read', stopped
 const DRAFT = 'book-editor-draft-1';
 
 /** `base` is what Sanity holds, `books` what is on screen. Publishing sends the difference. */
-let base = [], books = [], undo = [], before = null, state = '', timer, poll, results = [], asked = 0;
+let base = [], books = [], undo = [], before = null, state = '', timer, poll, results = [], asked = 0, conn = null;
 
 const api = async (path, body) => {
   let response;
@@ -108,6 +110,9 @@ const WHY = {
   changed_elsewhere: 'A book changed somewhere else. I’ve loaded the latest, so check your changes and publish again.',
   search_failed: 'Book search isn’t answering. Try again, or add the book by hand.',
   wrong_password: 'That password isn’t right.',
+  wrong_code: 'That setup code isn’t right, or it has run out. Ask Claude for a new one.',
+  short_password: 'Use at least 20 characters. Let your phone suggest one.',
+  token_refused: 'That token didn’t work. Check it was copied whole and has the permission below.',
 };
 const why = (e) => WHY[e?.code] || 'That didn’t work. Your changes are still here, so try again.';
 
@@ -184,7 +189,7 @@ const cover = (b) => {
 };
 const tile = (b) => `<button class="bk" data-a="book" data-id="${esc(b.id)}" aria-label="${esc(b.title)}">${cover(b)}<span>${esc(b.title)}</span></button>`;
 const draw = () => {
-  app.innerHTML = `<h1>Books.</h1><button class="find" data-a="search">Add a book</button>
+  app.innerHTML = `<h1>Books.</h1>${conn?.github === 'missing' ? '<p class="note sm">Your site won’t update when you publish yet. <button class="link" data-a="settings">Connect GitHub</button></p>' : ''}<button class="find" data-a="search">Add a book</button>
   <h2>Reading now</h2>${by('reading').map((b) => `<div class="lane"><b>Finished</b><div class="now" data-id="${esc(b.id)}">${cover(b)}<div>
     <h3>${esc(b.title)}</h3><p class="dim">${esc(b.author)}</p><p class="sm clamp">${esc(b.note)}</p>
     <button class="link" data-a="book" data-id="${esc(b.id)}">${b.note ? 'Edit note' : 'Add a note'}</button>
@@ -193,13 +198,13 @@ const draw = () => {
   <h2>Next</h2><div class="shelf">${by('to-read').map(tile).join('') || '<p class="dim">Nothing lined up.</p>'}</div>
   <h2>Read</h2><div class="grid">${by('read').map(tile).join('')}</div>
   ${by('stopped').length ? `<h2>Stopped</h2><div class="grid">${by('stopped').map(tile).join('')}</div>` : ''}
-  <div class="row ends wide"><button class="link" data-a="reload">Refresh</button><button class="link" data-a="logout">Sign out</button></div>`;
+  <div class="row ends wide"><button class="link" data-a="reload">Refresh</button><button class="link" data-a="settings">Settings</button><button class="link" data-a="logout">Sign out</button></div>`;
   bar();
 };
 const bar = () => {
   const n = changes().length;
   foot.innerHTML = state === 'saving' ? '<div id="bar"><span class="x">Saving…</span></div>'
-    : state ? `<div id="bar"><span class="x">${{ building: 'Saved. Updating your site…', live: 'It’s live.', slow: 'Saved, but the site hasn’t updated yet.' }[state]}</span>${state === 'live' ? '<a class="btn" href="/reading" target="_blank" rel="noopener">View</a>' : ''}<button class="btn" data-a="revert">Undo</button></div>`
+    : state ? `<div id="bar"><span class="x">${{ building: 'Saved. Updating your site…', live: 'It’s live.', slow: 'Saved, but the site hasn’t updated yet.', off: 'Saved. Connect GitHub so your site updates.', failed: 'Saved, but your site didn’t start updating.' }[state]}</span>${state === 'live' ? '<a class="btn" href="/reading" target="_blank" rel="noopener">View</a>' : ''}${state === 'off' || state === 'failed' ? '<button class="btn" data-a="settings">Fix</button>' : ''}<button class="btn" data-a="revert">Undo</button></div>`
     : n ? `<div id="bar"><button class="x" data-a="review">${n === 1 ? '1 change' : `${n} changes`}<span class="dim"> · review</span></button><button class="btn go" data-a="publish">Publish</button></div>` : '';
 };
 const show = (html, half) => {
@@ -278,9 +283,10 @@ const send = async (d, previous) => {
     books = apply(base, diff(shown, books));
     undo = [];
     keep();
-    state = size(diff(base, books)) ? '' : 'building';
+    state = size(diff(base, books)) ? '' : { started: 'building', off: 'off' }[saved.deploy] ?? 'failed';
+    if (saved.deploy === 'off' && conn) conn.github = 'missing';
     draw();
-    if (state) watch(saved.at, Date.now());
+    if (state === 'building') watch(saved.at, Date.now());
   } catch (e) {
     state = '';
     if (e?.code === 'signed_out') return login();
@@ -304,19 +310,53 @@ const watch = (at, began) => {
 };
 
 /* ------------------------------------------------------------- signing in */
-const login = (message = '') => {
+const login = (message = '', setup = false) => {
   if (dlg.open) shut();
   foot.innerHTML = '';
-  app.innerHTML = `<h1>Books.</h1><form id="login"><input class="hide" name="username" autocomplete="username" value="hamish" tabindex="-1" aria-hidden="true" readonly>
-  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><div class="row gap"><button class="btn go">Sign in</button></div><p class="gap" role="alert">${esc(message)}</p></form>`;
+  const user = '<input class="hide" name="username" autocomplete="username" value="hamish" tabindex="-1" aria-hidden="true" readonly>';
+  app.innerHTML = setup
+    ? `<h1>Books.</h1><form id="login" data-setup="1"><p class="gap">Choose the password you’ll sign in with. Let your phone suggest one, so it’s saved for you.</p>${user}
+  <label for="code">Setup code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" required>
+  <label for="password">New password</label><input id="password" type="password" autocomplete="new-password" minlength="20" required>
+  <div class="row gap"><button class="btn go">Save and sign in</button></div><p class="gap" role="alert">${esc(message)}</p></form>`
+    : `<h1>Books.</h1><form id="login">${user}
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><div class="row gap"><button class="btn go">Sign in</button></div><p class="gap" role="alert">${esc(message)}</p>
+  <button type="button" class="link gap" data-a="setup">Use a setup code</button></form>`;
+};
+
+/* ------------------------------------------------------------- settings */
+const SANITY_URL = 'https://www.sanity.io/manage/project/qnuj1c4o/api#tokens';
+const GITHUB_URL = 'https://github.com/settings/personal-access-tokens/new?name=hamishburke.com%20editor&description=Starts%20a%20site%20update%20when%20you%20publish%20from%20hamishburke.com%2Fedit&target_name=hamishburke&actions=write';
+const STATUS = { connected: 'Connected', missing: 'Not connected', refused: 'Its token has stopped working', unknown: 'Couldn’t check just now' };
+const field = (key, connected) => `<label for="k-${key}">${connected ? 'Replace the token' : 'Paste the token'}</label>
+  <input id="k-${key}" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="row gap"><button class="btn" data-a="connect" data-k="${key}">Connect</button></div>`;
+const openSettings = async (message = '') => {
+  show(`<div class="top"><h3>Settings</h3><button class="link" data-a="shut">Close</button></div><p class="gap" role="alert">${esc(message)}</p><div id="conn"><p class="dim gap">Checking…</p></div>`);
+  try { conn = await api('settings'); } catch (e) { if (e?.code === 'signed_out') return login(); conn = null; }
+  if (!dlg.open || !$('#conn')) return;
+  $('#conn').innerHTML = !conn ? `<p class="gap">${esc(why())}</p>` : `
+  <h2>Sanity</h2><p><b>${STATUS[conn.sanity]}</b></p>
+  <p class="dim sm gap">Where your books are kept. On Sanity’s tokens page, add a token called “phone editor” with the <b>Editor</b> role. Copy it and paste it here.</p>
+  <a class="link" href="${SANITY_URL}" target="_blank" rel="noopener">Open Sanity’s tokens page</a>${field('sanity', conn.sanity === 'connected')}
+  <h2>GitHub</h2><p><b>${STATUS[conn.github]}</b></p>
+  <p class="dim sm gap">Starts a site update each time you publish. Make a token for the <b>astro-blog</b> repository only, with <b>Actions</b> set to Read and write. It can’t change any code. Connecting starts one update, to check it works.</p>
+  <a class="link" href="${GITHUB_URL}" target="_blank" rel="noopener">Open GitHub’s new token page</a>${field('github', conn.github === 'connected')}
+  <h2>Site</h2><p class="dim sm">Changed something in Sanity Studio? This puts it on your site.</p>
+  <div class="row gap"><button class="btn" data-a="deploy">Update site now</button></div>`;
 };
 const start = async () => {
   try {
     load((await api('books')).books);
     draw();
+    api('settings').then((s) => { conn = s; if (!dlg.open && !state) draw(); }, () => {});
   } catch (e) {
     if (e?.code === 'signed_out') return login();
-    if (e?.code === 'no_password') return login(why(e));
+    if (e?.code === 'no_password') return login('', true);
+    if (e?.code === 'no_sanity_token' || e?.code === 'sanity_refused') {
+      app.innerHTML = `<h1>Books.</h1><p class="gap">${esc(why(e))}</p><div class="row gap"><button class="btn go" data-a="settings">Connect Sanity</button></div>`;
+      return openSettings();
+    }
     app.innerHTML = `<h1>Books.</h1><p class="gap">${esc(why(e))}</p><div class="row gap"><button class="btn" data-a="reload">Try again</button></div>`;
   }
 };
@@ -352,12 +392,35 @@ const ACTIONS = {
   publish: () => { if (dlg.open) shut(); if (state !== 'saving') send(diff(base, books), copy(base)); },
   revert: () => { if (before && state !== 'saving') send(diff(base, before), null); },
   reload: start,
+  settings: () => openSettings(),
+  setup: () => login('', true),
+  connect: async (d) => {
+    const input = $(`#k-${d.k}`), button = $(`[data-a=connect][data-k=${d.k}]`), token = input.value.trim();
+    if (!token) return input.focus();
+    button.disabled = true;
+    button.textContent = 'Checking…';
+    try {
+      await api('settings', { [d.k]: token });
+      if (d.k === 'sanity' && !base.length) { shut(); return start(); }
+      openSettings(d.k === 'github' ? 'GitHub connected. Your site is updating, to check it works.' : 'Sanity connected.');
+    } catch (e) {
+      if (e?.code === 'signed_out') return login();
+      openSettings(why(e));
+    }
+  },
+  deploy: async () => {
+    let r;
+    try { r = (await api('deploy', {})).deploy; } catch (e) { if (e?.code === 'signed_out') return login(); }
+    openSettings({ started: 'Your site is updating. It takes a few minutes.', off: 'Connect GitHub first.' }[r] ?? 'GitHub didn’t start the update. Try connecting it again.');
+  },
   logout: async () => { try { await api('logout', {}); } catch { /* Signed out or offline: show the form either way. */ } login(); },
 };
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-a]');
   if (button) ACTIONS[button.dataset.a]?.(button.dataset);
 });
+// Closing Settings may have changed what the list should say.
+dlg.addEventListener('close', () => { if ($('.find')) draw(); });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'q') search(e.target.value);
   if (e.target.id === 'note') grow(e.target);
@@ -366,7 +429,11 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const button = e.target.querySelector('button');
   button.disabled = true;
-  try { await api('login', { password: $('#password').value }); await start(); } catch (error) { login(why(error)); }
+  const setup = Boolean(e.target.dataset.setup);
+  try {
+    await api(setup ? 'setup' : 'login', setup ? { code: $('#code').value, password: $('#password').value } : { password: $('#password').value });
+    await start();
+  } catch (error) { login(why(error), setup); }
 });
 
 /* Swipe a book you're reading to the right to finish it. */
