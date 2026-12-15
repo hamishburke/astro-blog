@@ -202,7 +202,8 @@ that calls Netlify's build hook. Then merge the Netlify clean-up PR.
 
 ## The reading list editor
 
-`https://hamishburke.com/edit` is a phone page for the books, run by its own
+`https://hamishburke.com/edit` is a phone page for the books, projects and About
+page, run by its own
 Lambda (`functions/editor/`). Everything it needs is set from the page itself,
 so no secret passes through a terminal or a chat:
 

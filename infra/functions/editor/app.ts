@@ -9,6 +9,8 @@
  * Never answer 403 or 404: CloudFront replaces both with the HTML 404 page.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { ASSET, bad, image, list, object, Refused, text, type Fields } from './check';
+import { ABOUT_QUERY, aboutMutations, toAbout, toWork, WORK_QUERY, workMutations } from './pages';
 
 export const STATUSES = ['reading', 'to-read', 'read', 'stopped'] as const;
 export type Status = (typeof STATUSES)[number];
@@ -36,20 +38,14 @@ export interface EditorDeps {
 
 const COOKIE = '__Secure-edit';
 const SESSION_SECONDS = 180 * 24 * 60 * 60;
-const MAX_BODY = 200_000;
+const MAX_BODY = 400_000;
 const MAX_COVER = 8_000_000;
 const MIN_PASSWORD = 20;
 const WORKFLOW = 'deploy-aws.yml';
 const API_VERSION = '2024-01-01';
 
 const ID = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/;
-const ASSET = /^image-[a-f0-9]{40}-\d+x\d+-[a-z]+$/;
-
-class Refused extends Error {
-  constructor(readonly status: number, readonly code: string) {
-    super(code);
-  }
-}
+const MAX_IMAGE = 4_500_000;
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(body), {
@@ -88,20 +84,6 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
 
 // ------------------------------------------------------------- validating input
 
-type Fields = Record<string, unknown>;
-
-const bad = (field: string): never => {
-  throw new Refused(400, `invalid_${field}`);
-};
-const object = (value: unknown, field: string): Fields =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Fields) : bad(field);
-const list = (value: unknown, field: string): unknown[] =>
-  value === undefined ? [] : Array.isArray(value) && value.length <= 200 ? value : bad(field);
-const text = (value: unknown, field: string, max: number, required = false): string => {
-  if (typeof value !== 'string' || value.length > max) return bad(field);
-  const clean = value.trim();
-  return required && !clean ? bad(field) : clean;
-};
 /** Drafts and system documents contain a dot after the prefix; books never do. */
 const bookId = (value: unknown): string =>
   typeof value === 'string' && ID.test(value) && !value.includes('.') ? value : bad('id');
@@ -109,7 +91,6 @@ const status = (value: unknown): Status =>
   STATUSES.includes(value as Status) ? (value as Status) : bad('status');
 const order = (value: unknown): number =>
   Number.isInteger(value) && Math.abs(value as number) < 10_000 ? (value as number) : bad('order');
-const image = (ref: string) => ({ _type: 'image', asset: { _type: 'reference', _ref: ref } });
 
 /** The only fields the editor may change on an existing book. */
 function edits(value: unknown): Fields {
@@ -141,14 +122,21 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
     return (await response.json()) as Fields;
   };
 
-  const books = async (): Promise<Fields[]> => {
-    const query = `*[_type == "book" && !(_id in path("drafts.**"))]{
+  const BOOKS = `*[_type == "book" && !(_id in path("drafts.**"))]{
       "id": _id, "rev": _rev, title, author, status, "note": coalesce(note, ""),
       "link": coalesce(link, ""), "sharedNote": coalesce(sharedNote, ""), order,
       "asset": coverImage.asset._ref, "cover": coverImage.asset->url
     }`;
-    const data = await sanity(`/data/query/${deps.dataset}?query=${encodeURIComponent(query)}&perspective=raw`);
-    return data.result as Fields[];
+  const query = async (groq: string, params: Fields = {}): Promise<unknown> => {
+    const search = new URLSearchParams({ query: groq, perspective: 'raw' });
+    for (const [name, value] of Object.entries(params)) search.set(`$${name}`, JSON.stringify(value));
+    return (await sanity(`/data/query/${deps.dataset}?${search}`)).result;
+  };
+  const books = async (): Promise<Fields[]> => (await query(BOOKS)) as Fields[];
+  /** Everything the page edits, in one read. */
+  const content = async () => {
+    const data = (await query(`{ "books": ${BOOKS}, "work": ${WORK_QUERY}, "about": ${ABOUT_QUERY} }`)) as Fields;
+    return { books: data.books, work: (data.work as Fields[]).map(toWork), about: toAbout(data.about as Fields | null) };
   };
 
   const search = async (q: string): Promise<Fields[]> => {
@@ -232,13 +220,24 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
         },
       };
     });
-    if (changes.length + removals.length + additions.length === 0) bad('change');
+    const workIds = list(body.work, 'work', 50).map((item) => String(object(item, 'work').id));
+    if (changes.length + removals.length + additions.length + workIds.length === 0 && body.about == null) bad('change');
 
     const ids = new Set([...changes, ...removals].map((item) => item.id));
     if (ids.size > 0) {
-      // The type check keeps this endpoint to books, whatever id it is sent.
+      // The type check keeps these changes to books, whatever id they are sent.
       const known = new Set((await books()).map((book) => book.id));
       for (const id of ids) if (!known.has(id)) throw new Refused(409, 'changed_elsewhere');
+    }
+    let pages: Fields[] = [];
+    if (workIds.length > 0 || body.about != null) {
+      const current = (await query(
+        `{ "docs": *[_id in $ids], "all": *[_type == "workStory" && !(_id in path("drafts.**"))]{ "id": _id, order, "slug": slug.current } }`,
+        { ids: [...workIds, 'aboutPage'] },
+      )) as { docs: Fields[]; all: { id: string; order: number; slug: string }[] };
+      const docs = new Map(current.docs.map((doc) => [doc._id as string, doc]));
+      const today = new Date(deps.now()).toLocaleDateString('en-CA', { timeZone: 'Pacific/Auckland' });
+      pages = [...workMutations(body.work, { docs, all: current.all, today }), ...aboutMutations(body.about, docs.get('aboutPage'))];
     }
 
     const mutations: Fields[] = [];
@@ -247,13 +246,14 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
       // A patch that changes nothing but the revision check, then the delete.
       mutations.push({ patch: { id, ifRevisionID: rev, setIfMissing: { _type: 'book' } } }, { delete: { id } });
     }
+    mutations.push(...pages);
     for (const { id, cover, asset, fields } of additions) {
       const ref = asset ?? (cover === undefined ? undefined : await saveCover(cover));
       mutations.push({ create: { _id: id, _type: 'book', ...fields, ...(ref ? { coverImage: image(ref) } : {}) } });
     }
     await sanity(`/data/mutate/${deps.dataset}?visibility=sync`, { method: 'POST', body: JSON.stringify({ mutations }) });
     const at = deps.now();
-    return json(200, { ok: true, at, books: await books(), deploy: await deploy() });
+    return json(200, { ok: true, at, ...(await content()), deploy: await deploy() });
   };
 
   /**
@@ -341,6 +341,21 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
     return signIn(password);
   };
 
+  /** A photo from the phone, saved as a Sanity asset for a publish to use. */
+  const upload = async (request: Request): Promise<Response> => {
+    const type = request.headers.get('content-type') ?? '';
+    const extension = /^image\/(jpeg|png|webp|gif)$/.exec(type)?.[1] ?? bad('image');
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > MAX_IMAGE) throw new Refused(413, 'too_large');
+    if (bytes.byteLength < 100) bad('image');
+    const saved = await sanity(`/assets/images/${deps.dataset}?filename=phone-${deps.now()}.${extension}`, {
+      method: 'POST', body: bytes, headers: { 'content-type': type },
+    });
+    const document = (saved.document ?? {}) as Fields;
+    if (typeof document._id !== 'string' || !ASSET.test(document._id)) throw new Refused(502, 'sanity_failed');
+    return json(200, { asset: document._id, url: document.url });
+  };
+
   const servePage = (): Response => {
     const nonce = randomBytes(16).toString('base64');
     return new Response(deps.page.replaceAll('__NONCE__', nonce), {
@@ -355,7 +370,7 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
           "default-src 'none'", `script-src 'nonce-${nonce}'`, `style-src 'nonce-${nonce}'`,
           "font-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
           // Open Library redirects its covers to archive.org.
-          "img-src 'self' https://cdn.sanity.io https://covers.openlibrary.org https://archive.org https://*.archive.org",
+          "img-src 'self' blob: https://cdn.sanity.io https://covers.openlibrary.org https://archive.org https://*.archive.org",
         ].join('; '),
       },
     });
@@ -389,6 +404,8 @@ export function createEditor(deps: EditorDeps): (request: Request) => Promise<Re
 
     if (!signedIn(request, password, deps.now())) throw new Refused(401, 'signed_out');
     if (call === 'GET /edit/api/books') return json(200, { books: await books() });
+    if (call === 'GET /edit/api/content') return json(200, await content());
+    if (call === 'POST /edit/api/image') return upload(request);
     if (call === 'GET /edit/api/search') {
       const q = (url.searchParams.get('q') ?? '').trim().slice(0, 120);
       return json(200, { results: q.length < 2 ? [] : await search(q) });
