@@ -71,7 +71,7 @@ export const getWorkIndexPage = () =>
 
 export const getReadingPage = () =>
   once('readingPage', () =>
-    singleton<ReadingPage>('readingPage', '{ seo, headline, quote, groups, recommend }'),
+    singleton<ReadingPage>('readingPage', '{ seo, headline, quote, groups, nothingReading, recommend }'),
   );
 
 export const getAboutPage = () =>

@@ -225,6 +225,7 @@ export interface ReadingPage {
   headline: string;
   quote: { text: string; attribution: string };
   groups: { reading: string; toRead: string; read: string; stopped?: string };
+  nothingReading?: { text?: string; linkLabel?: string };
   recommend: {
     lead: string;
     placeholder: string;
