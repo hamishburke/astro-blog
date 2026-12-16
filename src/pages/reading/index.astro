@@ -60,6 +60,14 @@ const grouped = groups
     cards: toCards(ordered.filter((item) => item.status === group.status)),
   }))
   .filter((group) => group.cards.length > 0);
+
+/** With nothing on the go, the Reading now panel stays and points at the form. */
+const nothingReading = !grouped.some((group) => group.status === 'reading')
+  ? {
+      text: copy.nothingReading?.text ?? 'No books on the go at the moment.',
+      linkLabel: copy.nothingReading?.linkLabel ?? 'Suggest one?',
+    }
+  : undefined;
 ---
 
 <Base
@@ -89,6 +97,14 @@ const grouped = groups
     </blockquote>
   </header>
 
+  {nothingReading && (
+    <section class="reading__group reading__group--reading" aria-labelledby="reading-reading">
+      <h2 id="reading-reading">{copy.groups.reading}</h2>
+      <p class="reading__empty">
+        {nothingReading.text} <a href="#recommend" data-recommend-focus>{nothingReading.linkLabel}</a>
+      </p>
+    </section>
+  )}
   {
     grouped.map((group) => (
       <section
@@ -321,6 +337,12 @@ const grouped = groups
     grid-column: 2;
     font-size: var(--type-body);
     line-height: 1.6;
+  }
+
+  .reading__empty {
+    font-size: var(--type-lead);
+    line-height: 1.4;
+    margin: 0;
   }
 
   .reading__group--reading + .reading__group {

@@ -36,6 +36,17 @@ export const readingPage = defineType({
         defineField({ name: 'stopped', title: 'Stopped', type: 'string', validation: (r) => r.max(40) }),
       ],
     }),
+    // Optional for the same reason. Shown under the "Reading now" heading when no book has that status.
+    defineField({
+      name: 'nothingReading',
+      title: 'Nothing on the go',
+      type: 'object',
+      description: 'Shown under the Reading now heading when no book is being read. The link jumps to the recommendation form.',
+      fields: [
+        defineField({ name: 'text', title: 'Text', type: 'string', validation: (r) => r.max(120) }),
+        defineField({ name: 'linkLabel', title: 'Link label', type: 'string', validation: (r) => r.max(40) }),
+      ],
+    }),
     defineField({
       name: 'recommend',
       title: 'Recommendation form',
