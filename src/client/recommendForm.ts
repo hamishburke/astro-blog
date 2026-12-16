@@ -53,6 +53,19 @@ export function initRecommendForm(): void {
     if (state !== 'sending' && state !== 'idle') setState('idle');
   });
 
+  // "Suggest one?" under an empty Reading now panel. Without script it is a
+  // plain jump to the form; with it, the jump also puts the caret in the input.
+  // The scroll is done here because a fragment jump to the non-focusable form
+  // would move focus to the document and undo the focus call.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-recommend-focus]')) {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      history.pushState(null, '', link.hash);
+      form.scrollIntoView({ block: 'start' });
+      input.focus({ preventScroll: true });
+    });
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (form.dataset.state === 'sending') return;

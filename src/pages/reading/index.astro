@@ -101,7 +101,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
     <section class="reading__group reading__group--reading" aria-labelledby="reading-reading">
       <h2 id="reading-reading">{copy.groups.reading}</h2>
       <p class="reading__empty">
-        {nothingReading.text} <a href="#recommend">{nothingReading.linkLabel}</a>
+        {nothingReading.text} <a href="#recommend" data-recommend-focus>{nothingReading.linkLabel}</a>
       </p>
     </section>
   )}
