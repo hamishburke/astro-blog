@@ -7,6 +7,24 @@ const PASSWORD = 'correct-horse-battery-staple';
 const ORIGIN = 'https://hamishburke.com';
 const page = readFileSync(new URL('../infra/functions/editor/page.html', import.meta.url), 'utf8');
 const gay = { id: 'book-the-gay-science', rev: 'r1', title: 'The Gay Science', status: 'reading' };
+const ASSET_ID = `image-${'b'.repeat(40)}-800x600-jpg`;
+const plain = (key: string, text: string, style = 'normal') =>
+  ({ _type: 'block', _key: key, style, markDefs: [], children: [{ _type: 'span', _key: `${key}s`, text, marks: [] }] });
+const linked = {
+  _type: 'block', _key: 'k2', style: 'normal', markDefs: [{ _key: 'l1', _type: 'link', href: 'https://example.com' }],
+  children: [{ _type: 'span', _key: 'a', text: 'See ', marks: [] }, { _type: 'span', _key: 'b', text: 'this', marks: ['l1'] }],
+};
+const city = {
+  _id: 'workStory-the-city', _type: 'workStory', _rev: 'w1', introduction: 'It runs on AI Office.',
+  introductionLink: { text: 'AI Office', href: 'https://example.com' },
+  body: [plain('k1', 'Why', 'h2'), linked],
+  evidence: [{ _key: 'e1', _type: 'evidenceItem', image: { _type: 'image', asset: { _ref: ASSET_ID }, hotspot: { x: 0.4 } }, alt: 'Old', label: 'Floor' }],
+};
+const aboutDoc = { _id: 'aboutPage', _type: 'aboutPage', _rev: 'a1', largeCopy: [plain('c1', 'I work at Alphero.')], projects: [{ _key: 'p0' }, { _key: 'p1' }] };
+const listed = {
+  id: city._id, rev: 'w1', title: 'The City', link: 'AI Office', body: city.body, cover: null, draft: false,
+  photos: [{ key: 'e1', url: 'https://cdn.sanity.io/x.jpg', alt: 'Old', label: 'Floor', heading: null, caption: null }],
+};
 
 type Secrets = Partial<Record<SecretName, string | undefined>>;
 
@@ -21,7 +39,14 @@ function setup(options: { secrets?: Secrets; mutate?: number; cover?: boolean; g
     calls.push({ url, init });
     if (url.includes('api.github.com')) return new Response(null, { status: options.github ?? 204 });
     if (url.includes('dryRun=true')) return Response.json({}, { status: options.dryRun ?? 200 });
-    if (url.includes('/data/query/')) return Response.json({ result: [gay] });
+    if (url.includes('/data/query/')) {
+      const query = new URL(url).searchParams.get('query') ?? '';
+      if (query.includes('"docs"')) return Response.json({ result: { docs: [city, aboutDoc], all: [{ id: 'workStory-the-city', order: 0, slug: 'the-city' }, { id: 'workStory-piano', order: -3, slug: 'piano' }] } });
+      if (query.includes('"books"')) {
+        return Response.json({ result: { books: [gay], work: [listed], about: { id: 'aboutPage', rev: 'a1', heading: 'Hi', body: aboutDoc.largeCopy, projects: [{ key: 'p0', heading: 'One', body: 'Two' }], background: { heading: 'B', paragraphs: ['P'] } } } });
+      }
+      return Response.json({ result: [gay] });
+    }
     if (url.includes('/data/mutate/')) return Response.json({}, { status: options.mutate ?? 200 });
     if (url.includes('/assets/images/')) return Response.json({ document: { _id: `image-${'a'.repeat(40)}-300x450-jpg` } });
     if (url.includes('covers.openlibrary.org')) {
@@ -52,7 +77,7 @@ function setup(options: { secrets?: Secrets; mutate?: number; cover?: boolean; g
   const signIn = async () => (await post('/edit/api/login', { password: PASSWORD })).headers.get('set-cookie')!.split(';')[0]!;
   const mutations = () => JSON.parse(String(calls.find((c) => c.url.includes('/data/mutate/'))?.init.body)).mutations;
   const dispatches = () => calls.filter((c) => c.url.includes('api.github.com'));
-  return { get, post, signIn, calls, secrets, mutations, dispatches, now: () => now, later: (ms: number) => { now += ms; } };
+  return { get, post, call: editor, signIn, calls, secrets, mutations, dispatches, now: () => now, later: (ms: number) => { now += ms; } };
 }
 
 test('the page carries a fresh nonce, forbids framing and stays out of search', async () => {
@@ -239,4 +264,129 @@ test('/edit/ and /edit/setup lead to the editor', async () => {
     const response = await get(path);
     assert.deepEqual([response.status, response.headers.get('location')], [301, '/edit']);
   }
+});
+
+const publishing = async (body: unknown, options = {}) => {
+  const editor = setup(options);
+  const response = await editor.post('/edit/api/publish', body, await editor.signIn());
+  return { response, status: response.status, mutations: response.ok ? editor.mutations() : [], editor };
+};
+
+test('the page reads projects and About, and marks rich text it must not touch', async () => {
+  const { get, signIn } = setup();
+  const data = (await (await get('/edit/api/content', await signIn())).json()) as {
+    work: { blocks: { key: string; text: string; locked: boolean }[]; photos: { heading: string }[] }[];
+    about: { blocks: unknown[]; background: { paragraphs: string[] } };
+  };
+  assert.deepEqual(data.work[0]!.blocks, [
+    { key: 'k1', style: 'h2', text: 'Why', locked: false },
+    { key: 'k2', style: 'normal', text: 'See this', locked: true },
+  ]);
+  assert.equal(data.work[0]!.photos[0]!.heading, '');
+  assert.deepEqual(data.about.background.paragraphs, ['P']);
+});
+
+test('a project edit keeps locked text and photo crops, and drops a link whose phrase is gone', async () => {
+  const { status, mutations } = await publishing({
+    work: [{
+      id: city._id, rev: 'w1', first: true,
+      set: { title: ' The City ', introduction: 'It runs on its own now.' },
+      blocks: [{ key: 'k2', keep: true }, { key: 'k1', style: 'h2', text: 'What changed' }, { key: 'n1', style: 'normal', text: 'A new paragraph.' }],
+      photos: [{ key: 'e1', alt: 'A floor of desks', label: '' }, { key: 'n2', asset: ASSET_ID, alt: 'New', caption: 'From the phone' }],
+    }],
+  });
+  assert.equal(status, 200);
+  const { patch } = mutations[0];
+  assert.equal(patch.ifRevisionID, 'w1');
+  assert.equal(patch.set.title, 'The City');
+  assert.equal(patch.set.order, -4);
+  assert.deepEqual(patch.unset, ['introductionLink']);
+  assert.deepEqual(patch.set.body.map((block: { _key: string }) => block._key), ['k2', 'k1', 'n1']);
+  assert.deepEqual(patch.set.body[0], linked);
+  assert.equal(patch.set.body[1].children[0].text, 'What changed');
+  assert.deepEqual(patch.set.evidence[0], { _key: 'e1', _type: 'evidenceItem', image: city.evidence[0]!.image, alt: 'A floor of desks' });
+  assert.deepEqual(patch.set.evidence[1].image.asset._ref, ASSET_ID);
+});
+
+test('a project edit that would break the page or the build is refused', async () => {
+  const work = (entry: object) => ({ work: [{ id: city._id, rev: 'w1', ...entry }] });
+  const cases: [object, number][] = [
+    [work({ blocks: [{ key: 'k2', style: 'normal', text: 'Rewritten without its link' }] }), 400],
+    [work({ blocks: [{ key: 'gone', keep: true }] }), 409],
+    [work({ blocks: [] }), 400],
+    [work({ set: { summary: 'x'.repeat(181) } }), 400],
+    [work({ set: { title: '' } }), 400],
+    [work({ set: { kind: 'hobby' } }), 400],
+    [work({ photos: [{ key: 'e1', alt: '' }] }), 400],
+    [work({ photos: [{ key: 'n2', asset: 'image-nope', alt: 'x' }] }), 400],
+    [{ work: [{ id: 'aboutPage', rev: 'a1', set: { title: 'x' } }] }, 409],
+    [{ work: [{ id: 'workStory-missing', rev: 'r', set: { title: 'x' } }] }, 409],
+  ];
+  for (const [body, expected] of cases) {
+    const { status, editor } = await publishing(body);
+    assert.equal(status, expected, JSON.stringify(body));
+    assert.equal(editor.calls.some((c) => c.url.includes('/data/mutate/')), false);
+  }
+});
+
+test('a new project needs everything the build needs, and gets a unique slug and order', async () => {
+  const project = {
+    id: 'workStory-new-abc123',
+    set: { title: 'Piano', descriptor: 'A thing', kind: 'independent', summary: 'S', introduction: 'I', role: 'R', result: 'Out' },
+    cover: { asset: ASSET_ID, alt: 'A keyboard' },
+    blocks: [{ key: 'b1', style: 'normal', text: 'It plays.' }],
+  };
+  assert.equal((await publishing({ work: [{ ...project, cover: undefined }] })).status, 400);
+  assert.equal((await publishing({ work: [{ ...project, set: { ...project.set, role: '' } }] })).status, 400);
+  assert.equal((await publishing({ work: [{ ...project, blocks: [] }] })).status, 400);
+  assert.equal((await publishing({ work: [{ ...project, id: 'workStory-the-city' }] })).status, 400);
+  const { status, mutations } = await publishing({ work: [project] });
+  assert.equal(status, 200);
+  const { create } = mutations[0];
+  assert.deepEqual([create._type, create.slug.current, create.order, create.date], ['workStory', 'piano-2', -4, '2026-12-15']);
+  assert.deepEqual(create.cover, { kind: 'image', alt: 'A keyboard', image: { _type: 'image', asset: { _type: 'reference', _ref: ASSET_ID } } });
+  assert.equal('evidence' in create, false);
+});
+
+test('undo can put a project back in its old place, unless another project has it', async () => {
+  const back = await publishing({ work: [{ id: city._id, rev: 'w1', order: 7 }] });
+  assert.equal(back.mutations[0].patch.set.order, 7);
+  assert.equal((await publishing({ work: [{ id: city._id, rev: 'w1', order: -3 }] })).status, 409);
+});
+
+test('About edits patch only what changed, by key', async () => {
+  const { status, mutations } = await publishing({
+    about: {
+      rev: 'a1', set: { heading: 'New heading' },
+      blocks: [{ key: 'c1', style: 'normal', text: 'I work at Alphero, still.' }],
+      projects: [{ key: 'p1', body: 'Changed' }],
+      background: { paragraphs: ['One', 'Two'] },
+    },
+  });
+  assert.equal(status, 200);
+  const { set, ifRevisionID } = mutations[0].patch;
+  assert.equal(ifRevisionID, 'a1');
+  assert.equal(set.heading, 'New heading');
+  assert.equal(set['projects[_key=="p1"].body'], 'Changed');
+  assert.deepEqual(set['background.paragraphs'], ['One', 'Two']);
+  assert.equal(set.largeCopy[0].children[0].text, 'I work at Alphero, still.');
+  assert.equal((await publishing({ about: { rev: 'a1', projects: [{ key: 'p9', body: 'x' }] } })).status, 409);
+  assert.equal((await publishing({ about: { rev: 'a1', background: { paragraphs: [] } } })).status, 400);
+});
+
+test('a photo upload needs an image and becomes a Sanity asset', async () => {
+  const editor = setup();
+  const cookie = await editor.signIn();
+  const upload = (type: string, size: number) =>
+    editor.call(new Request('https://fn.test/edit/api/image', {
+      method: 'POST', body: new Uint8Array(size), headers: { cookie, origin: ORIGIN, 'content-type': type },
+    }));
+  assert.equal((await upload('text/html', 5000)).status, 400);
+  assert.equal((await upload('image/jpeg', 5_000_000)).status, 413);
+  const saved = await upload('image/jpeg', 5000);
+  assert.equal(saved.status, 200);
+  assert.match(((await saved.json()) as { asset: string }).asset, /^image-/);
+  const sent = editor.calls.filter((c) => c.url.includes('/assets/images/'));
+  assert.equal(sent.length, 1);
+  assert.equal((sent[0]!.init.headers as Record<string, string>)['content-type'], 'image/jpeg');
 });

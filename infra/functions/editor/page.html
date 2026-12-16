@@ -2,14 +2,14 @@
 <html lang="en-NZ">
 <head>
 <meta charset="utf-8">
-<title>Books</title>
+<title>Edit site</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f6f7f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d0c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Books">
+<meta name="apple-mobile-web-app-title" content="Edit site">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/favicon.svg">
 <style nonce="__NONCE__">
@@ -67,31 +67,69 @@ label{display:block;font-weight:500;margin:20px 0 8px}
 .hit b{display:block;line-height:1.25;font-weight:600}
 .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
 .seg button{min-height:44px;border:1px solid var(--ctl);border-radius:4px;text-align:center;font-size:15px;font-weight:500;line-height:1.1}
+.seg.three{grid-template-columns:repeat(3,1fr)}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .bkh{display:grid;grid-template-columns:104px 1fr;gap:18px;align-items:end;margin-bottom:20px}
 a.link{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 .note{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:4px;background:var(--up)}
 .lst{list-style:none;margin:0 0 22px;padding:0}.lst li{padding:12px 0;border-bottom:1px solid var(--line)}
 .hide{position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0}
+#nav{display:flex;gap:2px;margin:0 -12px 14px}
+#nav button{padding:0 12px;font-weight:500;color:var(--dim)}
+#nav [aria-current=page]{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.pj{display:grid;grid-template-columns:104px 1fr auto;gap:14px;align-items:center;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}
+.pj b{display:block;line-height:1.25;font-weight:600}.pj .dim{display:block}
+.pic{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:2px;background:var(--in)}
+.pic.blank{display:flex;align-items:flex-end;padding:8px;font-size:13px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.big{margin:4px 0 14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--act)}
+.cap{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:28px 0 2px}
+.ed{display:block;width:100%;min-height:44px;padding:9px 12px;margin:0 -12px;width:calc(100% + 24px);border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ed:active,.ed:hover{background:var(--in)}
+.ed.h{font-size:30px;line-height:1.1;letter-spacing:-.025em;font-weight:600}
+.ed.l{font-size:19px;line-height:1.5}.ed.m{font-size:20px;line-height:1.25;font-weight:600;letter-spacing:-.015em}
+.ed.new{box-shadow:inset 3px 0 0 var(--act)}
+.lock{display:block;padding:9px 0;color:var(--dim);white-space:pre-wrap}
+.ta{margin:6px 0}.ta .row{margin-top:10px}
+.ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.ph button{display:block}.ph .pic{aspect-ratio:4/3}.ph span{display:block;margin-top:6px;font-size:13px;line-height:1.3}
+.warn{color:var(--act);font-weight:500}
+.adds{display:flex;gap:20px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-</head>
+
 <body>
 <main id="app"><h1>Books.</h1></main>
 <div id="foot" role="status"></div>
 <div id="say" role="status"></div>
-<dialog id="dlg" aria-label="Book"></dialog>
+<dialog id="dlg" aria-label="Editor"></dialog>
+<input id="file" class="hide" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
 <script nonce="__NONCE__">
 {
-const $ = (q) => document.querySelector(q);
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const copy = (o) => JSON.parse(JSON.stringify(o));
-const app = $('#app'), foot = $('#foot'), dlg = $('#dlg'), say = $('#say');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const newKey = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+const app = $('#app'), foot = $('#foot'), dlg = $('#dlg'), say = $('#say'), file = $('#file');
 const NAMES = { reading: 'Reading now', 'to-read': 'Next', read: 'Read', stopped: 'Stopped' };
-const DRAFT = 'book-editor-draft-1';
+const VIEWS = { books: 'Books', projects: 'Projects', about: 'About' };
+const KINDS = { professional: 'Client', independent: 'Independent', research: 'Research' };
+/** Each project field: what the page calls it, Studio's limit, how it looks, and what a new one still needs. */
+const WF = {
+  title: ['Title', 80, 'h', 'a title'],
+  descriptor: ['What it is, in a few words', 60, 'dim', 'what it is'],
+  summary: ['Summary', 180, '', 'a summary'],
+  introduction: ['Introduction', 320, 'l', 'an introduction'],
+  role: ['Role', 180, '', 'your role'],
+  result: ['Outcome', 280, '', 'the outcome'],
+};
+const DRAFT = 'editor-draft-2';
+const REMOVE = {};
 
-/** `base` is what Sanity holds, `books` what is on screen. Publishing sends the difference. */
-let base = [], books = [], undo = [], before = null, state = '', timer, poll, results = [], asked = 0, conn = null;
+/** `B` is what Sanity holds, `S` what is on screen. Publishing sends the difference. */
+let B = null, S = null, view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'books';
+let undo = [], before = null, state = '', timer, poll, results = [], asked = 0, conn = null, open = null, pickFor = '', uploading = '';
 
 const api = async (path, body) => {
   let response;
@@ -107,19 +145,21 @@ const WHY = {
   no_password: 'The editor isn’t set up yet: it needs its password.',
   no_sanity_token: 'The editor isn’t set up yet: it needs its Sanity token.',
   sanity_refused: 'Sanity refused the editor’s token. It may need replacing.',
-  changed_elsewhere: 'A book changed somewhere else. I’ve loaded the latest, so check your changes and publish again.',
+  changed_elsewhere: 'Something changed somewhere else. I’ve loaded the latest, so check your changes and publish again.',
   search_failed: 'Book search isn’t answering. Try again, or add the book by hand.',
   wrong_password: 'That password isn’t right.',
   wrong_code: 'That setup code isn’t right, or it has run out. Ask Claude for a new one.',
   short_password: 'Use at least 20 characters. Let your phone suggest one.',
   token_refused: 'That token didn’t work. Check it was copied whole and has the permission below.',
+  too_large: 'That photo is too big. Try a smaller one.',
+  invalid_image: 'That file isn’t a photo the site can use. Try a JPEG or PNG.',
 };
 const why = (e) => WHY[e?.code] || 'That didn’t work. Your changes are still here, so try again.';
 
-/* ------------------------------------------------------------- the list */
+/* ------------------------------------------------------------- books */
 const sort = (l) => l.sort((a, b) => (a.order ?? 1000) - (b.order ?? 1000) || a.title.localeCompare(b.title));
-const by = (s, l = books) => l.filter((b) => b.status === s);
-const find = (id, l = books) => l.find((b) => b.id === id);
+const by = (s, l = S.books) => l.filter((b) => b.status === s);
+const find = (id, l = S.books) => l.find((b) => b.id === id);
 /** Front of a group is one below its lowest order, so nothing else has to move. */
 const front = (s, id) => Math.min(1, ...by(s).filter((b) => b.id !== id).map((b) => b.order ?? 1000)) - 1;
 const FIELDS = ['status', 'note', 'order'];
@@ -144,52 +184,152 @@ const apply = (list, d) => {
   for (const a of d.add) if (!find(a.id, out)) out.push({ ...a, coverId: a.cover, cover: null });
   return sort(out);
 };
-const size = (d) => d.change.length + d.remove.length + d.add.length;
 
-const keep = () => {
-  const d = diff(base, books);
-  try { size(d) ? localStorage.setItem(DRAFT, JSON.stringify(d)) : localStorage.removeItem(DRAFT); } catch { /* Private mode. */ }
+/* ------------------------------------------------------------- projects and About */
+const workSort = (l) => l.sort((a, b) => (a.isNew ? -1 : 0) - (b.isNew ? -1 : 0) || a.order - b.order);
+const changedWork = (w, from = B) => w.isNew || !same(w, from.work.find((x) => x.id === w.id));
+const needs = (w) => {
+  const out = [];
+  if (w.isNew) {
+    for (const [k, f] of Object.entries(WF)) if (!w[k].trim()) out.push(f[3]);
+    if (!w.coverAsset) out.push('a cover photo');
+    else if (!w.coverAlt.trim()) out.push('a description of the cover');
+  }
+  if (!w.blocks.length) out.push('a paragraph in the write-up');
+  if (w.photos.some((p) => !p.alt.trim())) out.push('a description of each photo');
+  return out;
 };
-const load = (list) => {
-  base = sort(copy(list));
-  books = copy(base);
+const blocksOut = (blocks, old) => blocks.map((b) => {
+  const o = old.find((x) => x.key === b.key);
+  return o && o.text === b.text && o.style === b.style ? { key: b.key, keep: true } : { key: b.key, style: b.style, text: b.text };
+});
+const photosOut = (photos, old) => photos.map((p) => ({
+  key: p.key, alt: p.alt, label: p.label, heading: p.heading, caption: p.caption,
+  ...(old.some((x) => x.key === p.key) ? {} : { asset: p.asset }),
+}));
+const workOut = (from, to) => to.work.flatMap((w) => {
+  const p = from.work.find((x) => x.id === w.id);
+  if (!p) {
+    if (!w.isNew) return [];
+    return [{ id: w.id, set: { ...Object.fromEntries(Object.keys(WF).map((k) => [k, w[k]])), kind: w.kind },
+      cover: { asset: w.coverAsset, alt: w.coverAlt }, blocks: blocksOut(w.blocks, []), photos: photosOut(w.photos, []) }];
+  }
+  const out = { id: w.id, rev: p.rev, set: Object.fromEntries([...Object.keys(WF), 'kind'].filter((k) => w[k] !== p[k]).map((k) => [k, w[k]])) };
+  if (!same(w.blocks, p.blocks)) out.blocks = blocksOut(w.blocks, p.blocks);
+  if (!same(w.photos, p.photos)) out.photos = photosOut(w.photos, p.photos);
+  if (w.order < p.order) out.first = true;
+  else if (w.order > p.order) out.order = w.order;
+  return Object.keys(out.set).length || out.blocks || out.photos || out.first || out.order !== undefined ? [out] : [];
+});
+const aboutOut = (from, to) => {
+  const a = to.about, p = from.about;
+  if (!a || !p || same(a, p)) return undefined;
+  const out = { rev: p.rev, set: Object.fromEntries(['heading', 'intro'].filter((k) => a[k] !== p[k]).map((k) => [k, a[k]])) };
+  if (!same(a.blocks, p.blocks)) out.blocks = blocksOut(a.blocks, p.blocks);
+  const projects = a.projects.filter((x) => !same(x, p.projects.find((y) => y.key === x.key)));
+  if (projects.length) out.projects = projects.map(({ key, heading, body }) => ({ key, heading, body }));
+  if (!same(a.background, p.background)) out.background = a.background;
+  return out;
+};
+const payload = (from, to) => ({ ...diff(from.books, to.books), work: workOut(from, to), about: aboutOut(from, to) });
+
+const changes = () => {
+  const out = [
+    ...S.books.filter((b) => !find(b.id, B.books)).map((b) => `Added ${b.title} to ${NAMES[b.status]}`),
+    ...diff(B.books, S.books).change.flatMap(({ id, set }) => {
+      const t = find(id).title;
+      return [set.status && `Moved ${t} to ${NAMES[set.status]}`, 'note' in set && `Changed your note on ${t}`, !set.status && 'order' in set && `Moved ${t} to the front`].filter(Boolean);
+    }),
+    ...B.books.filter((b) => !find(b.id)).map((b) => `Removed ${b.title}`),
+  ];
+  for (const w of S.work) {
+    if (w.isNew) { out.push(`New project: ${w.title || 'Untitled'}`); continue; }
+    const p = B.work.find((x) => x.id === w.id);
+    if (!p) continue;
+    const parts = [...Object.keys(WF), 'kind'].filter((k) => w[k] !== p[k]).map((k) => (WF[k]?.[0] ?? 'Kind').toLowerCase());
+    if (!same(w.blocks, p.blocks)) parts.push('write-up');
+    if (!same(w.photos, p.photos)) parts.push('photos');
+    if (w.order < p.order) parts.push('shown first');
+    if (parts.length) out.push(`${w.title || p.title}: ${parts.join(', ')}`);
+  }
+  if (S.about && B.about && !same(S.about, B.about)) out.push('About page');
+  return out;
+};
+const blocked = () => S.work.filter((w) => changedWork(w) && needs(w).length);
+
+/* ------------------------------------------------------------- keeping changes */
+const keep = () => {
+  const d = {
+    books: diff(B.books, S.books),
+    work: S.work.filter((w) => changedWork(w)).map((w) => ({ ...w, baseRev: B.work.find((x) => x.id === w.id)?.rev })),
+    about: S.about && !same(S.about, B.about) ? { ...S.about, baseRev: B.about.rev } : null,
+  };
+  const empty = !d.books.change.length && !d.books.remove.length && !d.books.add.length && !d.work.length && !d.about;
+  try { empty ? localStorage.removeItem(DRAFT) : localStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* Private mode. */ }
+};
+const load = (data) => {
+  B = { books: sort(copy(data.books)), work: workSort(copy(data.work)), about: data.about ? copy(data.about) : null };
+  S = copy(B);
   undo = [];
+  let lost = false;
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT));
-    if (d?.change && d.remove && d.add) books = apply(base, d);
+    const d = JSON.parse(localStorage.getItem(DRAFT)) ?? { books: JSON.parse(localStorage.getItem('book-editor-draft-1')) };
+    if (d.books?.change && d.books.remove && d.books.add) S.books = apply(B.books, d.books);
+    for (const w of d.work ?? []) {
+      const { baseRev, ...draft } = w;
+      const i = S.work.findIndex((x) => x.id === w.id);
+      if (w.isNew && i < 0) S.work.unshift(draft);
+      else if (i >= 0 && B.work[i].rev === baseRev) S.work[i] = draft;
+      else lost = true;
+    }
+    if (d.about) {
+      const { baseRev, ...draft } = d.about;
+      if (B.about?.rev === baseRev) S.about = draft; else lost = true;
+    }
+    workSort(S.work);
   } catch { /* No draft, or one that no longer reads. */ }
+  if (lost) setTimeout(() => tell('Some unpublished changes were dropped, because that page changed somewhere else.'), 300);
 };
 const commit = (message, fn) => {
-  undo.push(JSON.stringify(books));
+  if (state === 'saving') { tell('Still saving. Try again in a moment.'); return false; }
+  undo.push(JSON.stringify(S));
   fn();
-  sort(books);
-  if (state !== 'saving') { clearTimeout(poll); state = ''; }
+  sort(S.books);
+  workSort(S.work);
+  clearTimeout(poll);
+  state = '';
   keep();
-  draw();
-  tell(message, 'undo');
+  redraw();
+  if (message) tell(message, 'undo');
+  return true;
 };
 const tell = (message, action) => {
   clearTimeout(timer);
   say.innerHTML = `<span>${esc(message)}</span>${action ? `<button data-a="${action}">Undo</button>` : ''}`;
   timer = setTimeout(() => { say.innerHTML = ''; }, 6000);
 };
-const changes = () => [
-  ...books.filter((b) => !find(b.id, base)).map((b) => `Added ${b.title} to ${NAMES[b.status]}`),
-  ...diff(base, books).change.flatMap(({ id, set }) => {
-    const t = find(id).title;
-    return [set.status && `Moved ${t} to ${NAMES[set.status]}`, 'note' in set && `Changed your note on ${t}`, !set.status && 'order' in set && `Moved ${t} to the front`].filter(Boolean);
-  }),
-  ...base.filter((b) => !find(b.id)).map((b) => `Removed ${b.title}`),
-];
 
 /* ------------------------------------------------------------- drawing */
 const cover = (b) => {
   const src = b.cover ? `${b.cover}?w=400&h=600&fit=crop&auto=format` : b.coverId ? `https://covers.openlibrary.org/b/id/${Number(b.coverId)}-M.jpg` : '';
   return src ? `<img class="cover" src="${esc(src)}" alt="" draggable="false" loading="lazy">` : `<span class="cover blank">${esc(b.title)}</span>`;
 };
+const pic = (url, label, width = 480) => url
+  ? `<img class="pic" src="${esc(url.startsWith('blob:') ? url : `${url}?w=${width}&auto=format`)}" alt="" loading="lazy">`
+  : `<span class="pic blank">${esc(label)}</span>`;
 const tile = (b) => `<button class="bk" data-a="book" data-id="${esc(b.id)}" aria-label="${esc(b.title)}">${cover(b)}<span>${esc(b.title)}</span></button>`;
-const draw = () => {
-  app.innerHTML = `<h1>Books.</h1>${conn?.github === 'missing' ? '<p class="note sm">Your site won’t update when you publish yet. <button class="link" data-a="settings">Connect GitHub</button></p>' : ''}<button class="find" data-a="search">Add a book</button>
+const nav = () => `<nav id="nav">${Object.entries(VIEWS).map(([v, name]) => `<button data-a="go" data-v="${v}" ${v === view ? 'aria-current="page"' : ''}>${name}</button>`).join('')}</nav>`;
+const tail = () => `<div class="row ends wide"><button class="link" data-a="reload">Refresh</button><button class="link" data-a="settings">Settings</button><button class="link" data-a="logout">Sign out</button></div>`;
+const note = () => conn?.github === 'missing' ? '<p class="note sm">Your site won’t update when you publish yet. <button class="link" data-a="settings">Connect GitHub</button></p>' : '';
+const ed = (k, value, cls, placeholder, changed) =>
+  `<button class="ed ${cls} ${changed ? 'new' : ''}" data-a="edit" data-k="${esc(k)}">${value ? esc(value) : `<span class="dim">${esc(placeholder)}</span>`}</button>`;
+const blocksHtml = (prefix, blocks, old) => blocks.map((b) => b.locked
+  ? `<span class="lock">${esc(b.text)}</span><p class="dim sm">This one has links or formatting, so change it in Studio.</p>`
+  : ed(`${prefix}:${b.key}`, b.text, b.style === 'normal' ? '' : 'm', b.style === 'normal' ? 'A paragraph' : 'A heading', !same(b, old.find((x) => x.key === b.key)))).join('');
+const adds = (to) => `<div class="adds"><button class="link" data-a="addblock" data-to="${to}" data-s="normal">Add a paragraph</button><button class="link" data-a="addblock" data-to="${to}" data-s="h2">Add a heading</button></div>`;
+
+const V = {
+  books: () => `<h1>Books.</h1>${note()}<button class="find" data-a="search">Add a book</button>
   <h2>Reading now</h2>${by('reading').map((b) => `<div class="lane"><b>Finished</b><div class="now" data-id="${esc(b.id)}">${cover(b)}<div>
     <h3>${esc(b.title)}</h3><p class="dim">${esc(b.author)}</p><p class="sm clamp">${esc(b.note)}</p>
     <button class="link" data-a="book" data-id="${esc(b.id)}">${b.note ? 'Edit note' : 'Add a note'}</button>
@@ -197,14 +337,38 @@ const draw = () => {
     <button class="btn" data-a="end" data-s="stopped" data-id="${esc(b.id)}">Stopped it</button></div></div></div>`).join('') || '<p class="dim">Nothing on the go. Tap a book in Next to start it.</p>'}
   <h2>Next</h2><div class="shelf">${by('to-read').map(tile).join('') || '<p class="dim">Nothing lined up.</p>'}</div>
   <h2>Read</h2><div class="grid">${by('read').map(tile).join('')}</div>
-  ${by('stopped').length ? `<h2>Stopped</h2><div class="grid">${by('stopped').map(tile).join('')}</div>` : ''}
-  <div class="row ends wide"><button class="link" data-a="reload">Refresh</button><button class="link" data-a="settings">Settings</button><button class="link" data-a="logout">Sign out</button></div>`;
+  ${by('stopped').length ? `<h2>Stopped</h2><div class="grid">${by('stopped').map(tile).join('')}</div>` : ''}`,
+  projects: () => `<h1>Projects.</h1>${note()}<button class="find" data-a="newp">Start a new project</button>
+  <div class="gap">${S.work.map((w) => `<button class="pj" data-a="proj" data-id="${esc(w.id)}">${pic(w.cover, w.title, 240)}<span><b>${esc(w.title || 'Untitled')}</b><span class="dim sm">${esc(w.descriptor)}</span></span>${changedWork(w) ? '<i class="dot" title="Changed"></i>' : '<i></i>'}</button>`).join('')}</div>`,
+  about: () => {
+    const a = S.about, o = B.about;
+    if (!a) return '<h1>About.</h1><p class="gap dim">The About page isn’t in Sanity yet.</p>';
+    return `<h1>About.</h1>${note()}<p class="dim sm gap">Tap any text to change it.</p>
+    ${a.draft ? '<p class="note sm">Studio has unpublished changes to this page. Publishing here leaves them waiting there.</p>' : ''}
+    <p class="cap">Heading</p>${ed('a:heading', a.heading, 'h', 'Heading', a.heading !== o.heading)}
+    <p class="cap">Introduction</p>${ed('a:intro', a.intro, 'l', 'Introduction', a.intro !== o.intro)}
+    <p class="cap">Under your photo</p>${blocksHtml('ab', a.blocks, o.blocks)}${adds('about')}
+    ${a.projects.map((p, i) => { const q = o.projects.find((x) => x.key === p.key) ?? {}; return `<p class="cap">Project ${i + 1}</p>${ed(`ap:${p.key}:heading`, p.heading, 'm', 'Heading', p.heading !== q.heading)}${ed(`ap:${p.key}:body`, p.body, '', 'What it is', p.body !== q.body)}`; }).join('')}
+    <p class="cap">Background</p>${ed('abg', a.background.heading, 'm', 'Heading', a.background.heading !== o.background.heading)}
+    ${a.background.paragraphs.map((t, i) => ed(`abp:${i}`, t, '', 'A paragraph', t !== o.background.paragraphs[i])).join('')}
+    <div class="adds"><button class="link" data-a="addpara">Add a paragraph</button></div>`;
+  },
+};
+const draw = () => {
+  app.innerHTML = nav() + V[view]() + tail();
   bar();
+};
+/** Redraws whatever is open: a project, a photo, or the page behind. */
+const redraw = () => {
+  if (dlg.open && open?.photo) return photoSheet();
+  if (dlg.open && open) return projectSheet();
+  if (!dlg.open) draw(); else bar();
 };
 const bar = () => {
   const n = changes().length;
+  const live = { books: '/reading', projects: '/work', about: '/about' }[view];
   foot.innerHTML = state === 'saving' ? '<div id="bar"><span class="x">Saving…</span></div>'
-    : state ? `<div id="bar"><span class="x">${{ building: 'Saved. Updating your site…', live: 'It’s live.', slow: 'Saved, but the site hasn’t updated yet.', off: 'Saved. Connect GitHub so your site updates.', failed: 'Saved, but your site didn’t start updating.' }[state]}</span>${state === 'live' ? '<a class="btn" href="/reading" target="_blank" rel="noopener">View</a>' : ''}${state === 'off' || state === 'failed' ? '<button class="btn" data-a="settings">Fix</button>' : ''}<button class="btn" data-a="revert">Undo</button></div>`
+    : state ? `<div id="bar"><span class="x">${{ building: 'Saved. Updating your site…', live: 'It’s live.', slow: 'Saved, but the site hasn’t updated yet.', off: 'Saved. Connect GitHub so your site updates.', failed: 'Saved, but your site didn’t start updating.' }[state]}</span>${state === 'live' ? `<a class="btn" href="${live}" target="_blank" rel="noopener">View</a>` : ''}${state === 'off' || state === 'failed' ? '<button class="btn" data-a="settings">Fix</button>' : ''}<button class="btn" data-a="revert">Undo</button></div>`
     : n ? `<div id="bar"><button class="x" data-a="review">${n === 1 ? '1 change' : `${n} changes`}<span class="dim"> · review</span></button><button class="btn go" data-a="publish">Publish</button></div>` : '';
 };
 const show = (html, half) => {
@@ -220,7 +384,8 @@ const grow = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeigh
 const sheet = (id, ended) => {
   const b = find(id);
   if (!b) return;
-  const shares = !b.note && b.sharedNote && books.find((x) => x.sharedNote === b.sharedNote && x.status === b.status && x.id !== id);
+  open = null;
+  const shares = !b.note && b.sharedNote && S.books.find((x) => x.sharedNote === b.sharedNote && x.status === b.status && x.id !== id);
   show(`<div class="top"><button class="link" data-a="shut">Close</button><button class="link" data-a="note" data-id="${esc(id)}">Save</button></div>
   <div class="bkh">${cover(b)}<div><h3>${esc(b.title)}</h3><p class="dim">${esc(b.author)}</p></div></div>
   ${ended ? '' : segments(`data-a="move" data-id="${esc(id)}"`, b.status)}
@@ -229,17 +394,19 @@ const sheet = (id, ended) => {
   ${shares ? `<p class="dim sm gap">On the site this shares a card with ${esc(shares.title)}, so that book’s note shows.</p>` : ''}
   <div class="row gap"><button class="btn go" data-a="note" data-id="${esc(id)}">Save note</button></div>
   ${ended ? '' : `<div class="row ends gap">${b.status === 'to-read' && by('to-read')[0] !== b ? `<button class="link" data-a="first" data-id="${esc(id)}">Read this next</button>` : ''}<button class="link" data-a="remove" data-id="${esc(id)}">Remove from site</button></div>`}`);
+  dlg.scrollTop = 0;
   grow($('#note'));
   if (ended) $('#note').focus();
 };
 const segments = (attributes, current) => `<div class="seg">${Object.entries(NAMES).map(([s, name]) => `<button ${attributes} data-s="${s}" ${current ? `aria-pressed="${s === current}"` : ''}>${name}</button>`).join('')}</div>`;
 const put = (b, s) => { b.order = front(s, b.id); b.status = s; };
-const end = (id, s) => { commit(s === 'read' ? 'Finished' : 'Stopped', () => put(find(id), s)); sheet(id, true); };
+const end = (id, s) => { if (commit(s === 'read' ? 'Finished' : 'Stopped', () => put(find(id), s))) sheet(id, true); };
 
-/* ------------------------------------------------------------- adding */
+/* ------------------------------------------------------------- adding a book */
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').trim();
 const openSearch = () => {
   results = [];
+  open = null;
   show(`<div class="top"><button class="link" data-a="shut">Close</button></div>
   <label for="q">Title or author</label><input id="q" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search"><div id="hits" aria-live="polite"></div>`);
   $('#q').focus();
@@ -247,7 +414,7 @@ const openSearch = () => {
 const byHand = (message) => `<p class="gap">${esc(message)}</p><label for="t">Title</label><input id="t" autocomplete="off" maxlength="200" value="${esc($('#q').value.trim())}"><label for="w">Author</label><input id="w" autocomplete="off" maxlength="200">${segments('data-a="add" data-i="-1"')}`;
 const drawHits = () => {
   $('#hits').innerHTML = results.map((r, i) => {
-    const have = books.find((b) => plain(b.title) === plain(r.title) && plain(b.author) === plain(r.author));
+    const have = S.books.find((b) => plain(b.title) === plain(r.title) && plain(b.author) === plain(r.author));
     return `<div class="hit">${cover({ title: r.title, coverId: r.cover })}<div><b>${esc(r.title)}</b><span class="dim">${esc(r.author)}</span>${have ? `<p class="dim sm">Already in ${NAMES[have.status]}</p>` : segments(`data-a="add" data-i="${i}"`)}</div></div>`;
   }).join('') + (results.length ? '<button class="link gap" data-a="hand">Not here? Add it by hand</button>' : byHand('Nothing found, so add it by hand.'));
 };
@@ -269,21 +436,170 @@ const search = (q) => {
 };
 const newId = (title) => `book-${plain(title).replace(/ +/g, '-').slice(0, 60)}-${crypto.randomUUID().slice(0, 8)}`;
 
+/* ------------------------------------------------------------- one project */
+const proj = () => S.work.find((w) => w.id === open?.id);
+const projectSheet = () => {
+  const w = proj();
+  if (!w) return shut();
+  const o = B.work.find((x) => x.id === w.id) ?? { blocks: [], photos: [] }, y = dlg.scrollTop;
+  const missing = needs(w);
+  const field = (k) => `<p class="cap">${WF[k][0]}</p>${ed(`w:${k}`, w[k], WF[k][2], `Add ${WF[k][3]}`, w[k] !== o[k])}`;
+  const phrase = w.link && !w.introduction.includes(w.link) ? `<p class="dim sm">The link on “${esc(w.link)}” comes off, since that phrase isn’t in the new text.</p>` : '';
+  show(`<div class="top"><button class="link" data-a="shut">Back to projects</button>${!w.isNew && S.work.find((x) => !x.isNew) !== w ? '<button class="link" data-a="firstp">Show first</button>' : ''}</div>
+  ${w.draft ? '<p class="note sm">Studio has unpublished changes to this project. Publishing here leaves them waiting there.</p>' : ''}
+  <div class="big">${pic(w.cover, w.title || 'No cover yet', 1000)}</div>
+  ${w.isNew ? `<div class="adds"><button class="link" data-a="pick" data-for="cover">${w.coverAsset ? 'Change the cover photo' : 'Add a cover photo'}</button></div>
+    ${w.coverAsset ? `<p class="cap">Describe the cover</p>${ed('w:coverAlt', w.coverAlt, '', 'For someone who can’t see it', false)}` : ''}` : ''}
+  <p class="dim sm" role="status">${esc(uploading)}</p>
+  ${ed('w:title', w.title, 'h', 'Add a title', w.title !== o.title)}
+  ${ed('w:descriptor', w.descriptor, 'dim', 'What it is, in a few words', w.descriptor !== o.descriptor)}
+  <div class="seg three">${Object.entries(KINDS).map(([k, name]) => `<button data-a="kind" data-v="${k}" aria-pressed="${w.kind === k}">${name}</button>`).join('')}</div>
+  ${field('summary')}${field('introduction')}${phrase}${field('role')}${field('result')}
+  <p class="cap">Write-up</p>${blocksHtml('wb', w.blocks, o.blocks)}${adds('work')}
+  <p class="cap">Photos</p><div class="ph">${w.photos.map((p) => `<button data-a="photo" data-key="${esc(p.key)}">${pic(p.url, p.heading || 'Photo', 480)}<span class="${p.alt ? 'dim' : 'warn'}">${esc(p.heading || p.label || (p.alt ? p.alt.slice(0, 60) : 'Needs a description'))}</span></button>`).join('')}</div>
+  <div class="adds gap"><button class="link" data-a="pick" data-for="photo">Add a photo</button></div>
+  ${missing.length && changedWork(w) ? `<p class="note sm wide">Before this can be published it needs ${esc(missing.join(', '))}.</p>` : ''}
+  <div class="row wide"><button class="btn go" data-a="shut">Done</button></div>`);
+  dlg.scrollTop = y;
+};
+const photoSheet = () => {
+  const w = proj(), p = w?.photos.find((x) => x.key === open.photo);
+  if (!p) { open.photo = null; return projectSheet(); }
+  show(`<div class="top"><button class="link" data-a="back">Back</button><button class="link" data-a="savephoto">Save</button></div>
+  <div class="big">${pic(p.url, 'Photo', 1000)}</div>
+  <label for="p-alt">Describe it for someone who can’t see it</label><textarea id="p-alt" maxlength="240">${esc(p.alt)}</textarea>
+  <label for="p-heading">Heading <span class="dim">(optional)</span></label><input id="p-heading" maxlength="80" value="${esc(p.heading)}">
+  <label for="p-caption">Caption <span class="dim">(optional)</span></label><textarea id="p-caption" maxlength="240">${esc(p.caption)}</textarea>
+  <label for="p-label">Small label above it <span class="dim">(optional)</span></label><input id="p-label" maxlength="40" value="${esc(p.label)}">
+  <div class="row wide"><button class="btn" data-a="dropphoto">Remove photo</button><button class="btn go" data-a="savephoto">Save</button></div>`);
+  dlg.scrollTop = 0;
+  for (const t of $$('dialog textarea')) grow(t);
+  if (!p.alt) $('#p-alt').focus();
+};
+const openProject = (id) => { open = { id, photo: null }; uploading = ''; dlg.scrollTop = 0; projectSheet(); dlg.scrollTop = 0; };
+
+/** What a tap-to-edit key points at: its text, limit, and how to change or remove it. */
+const target = (k) => {
+  const [kind, a, b] = k.split(':'), w = proj(), about = S.about;
+  if (kind === 'w') return { value: w[a], max: a === 'coverAlt' ? 240 : WF[a][1], set: (v) => { w[a] = v; } };
+  if (kind === 'wb' || kind === 'ab') {
+    const blocks = kind === 'wb' ? w.blocks : about.blocks, block = blocks.find((x) => x.key === a);
+    return { value: block.text, max: block.style === 'normal' ? 3000 : 120, set: (v) => { block.text = v; },
+      remove: kind === 'ab' || blocks.length > 1 ? () => blocks.splice(blocks.indexOf(block), 1) : null };
+  }
+  if (kind === 'a') return { value: about[a], max: { heading: 80, intro: 600 }[a], set: (v) => { about[a] = v; } };
+  if (kind === 'ap') { const p = about.projects.find((x) => x.key === a); return { value: p[b], max: b === 'heading' ? 80 : 600, set: (v) => { p[b] = v; } }; }
+  if (kind === 'abg') return { value: about.background.heading, max: 80, set: (v) => { about.background.heading = v; } };
+  const list = about.background.paragraphs, i = Number(a);
+  return { value: list[i], max: 3000, set: (v) => { list[i] = v; }, remove: list.length > 1 ? () => list.splice(i, 1) : null };
+};
+/** Turns a line into a text box in place. `done` gets the new text, REMOVE, or null for cancel. */
+const inline = (el, value, max, removable, done) => {
+  const box = document.createElement('div');
+  box.className = 'ta';
+  box.innerHTML = `<textarea aria-label="Edit text"></textarea><p class="sm dim" role="status"></p><div class="row">${removable ? '<button class="btn" data-x="rm">Remove</button>' : ''}<button class="btn" data-x="no">Cancel</button><button class="btn go" data-x="ok">Keep</button></div>`;
+  const t = box.querySelector('textarea'), message = box.querySelector('p'), ok = box.querySelector('[data-x=ok]');
+  t.value = value;
+  el.replaceWith(box);
+  const check = () => {
+    grow(t);
+    const over = t.value.trim().length - max;
+    message.textContent = over > 0 ? `${over} characters too long for the page` : '';
+    ok.disabled = over > 0 || !t.value.trim();
+  };
+  t.addEventListener('input', check);
+  check();
+  t.focus();
+  box.addEventListener('click', (e) => {
+    const x = e.target.closest('[data-x]')?.dataset.x;
+    if (x) done(x === 'ok' ? t.value.trim() : x === 'rm' ? REMOVE : null);
+  });
+};
+const edit = (d, el) => {
+  const t = target(d.k);
+  inline(el, t.value, t.max, Boolean(t.remove), (v) => {
+    if (v === REMOVE) commit('Removed', t.remove);
+    else if (v !== null && v !== t.value) commit('Changed', () => t.set(v));
+    else redraw();
+  });
+};
+/** A new paragraph or heading opens straight away as a text box, and only joins the page once kept. */
+const addBlock = (d) => {
+  const blocks = d.to === 'work' ? proj().blocks : S.about.blocks, block = { key: newKey(), style: d.s, text: '', locked: false };
+  const prefix = d.to === 'work' ? 'wb' : 'ab';
+  blocks.push(block);
+  redraw();
+  blocks.pop();
+  const el = $(`[data-k="${prefix}:${block.key}"]`);
+  inline(el, '', d.s === 'normal' ? 3000 : 120, false, (v) => {
+    if (v) commit('Added', () => (d.to === 'work' ? proj().blocks : S.about.blocks).push({ ...block, text: v }));
+    else redraw();
+  });
+};
+const addParagraph = () => {
+  const list = S.about.background.paragraphs;
+  list.push('');
+  draw();
+  list.pop();
+  inline($(`[data-k="abp:${list.length}"]`), '', 3000, false, (v) => {
+    if (v) commit('Added', () => S.about.background.paragraphs.push(v));
+    else draw();
+  });
+};
+
+/* ------------------------------------------------------------- photos */
+/** Big photos are made smaller on the phone first, so they upload quickly. */
+const shrink = async (picked) => {
+  if (picked.size < 1_500_000 && /^image\/(jpeg|png|webp)$/.test(picked.type)) return picked;
+  const bitmap = await createImageBitmap(picked);
+  const k = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * k);
+  canvas.height = Math.round(bitmap.height * k);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('blob'))), 'image/jpeg', 0.85));
+};
+file.addEventListener('change', async () => {
+  const picked = file.files[0], id = open?.id, kind = pickFor;
+  file.value = '';
+  if (!picked || !id) return;
+  uploading = 'Adding the photo…';
+  redraw();
+  try {
+    const blob = await shrink(picked);
+    const response = await fetch('/edit/api/image', { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw { code: data.error };
+    uploading = '';
+    const w = S.work.find((x) => x.id === id);
+    if (!w) return;
+    if (kind === 'cover') commit('Cover added', () => { w.cover = data.url; w.coverAsset = data.asset; });
+    else {
+      const key = newKey();
+      if (commit('Photo added', () => w.photos.push({ key, asset: data.asset, url: data.url, alt: '', label: '', heading: '', caption: '' })) && open?.id === id) {
+        open.photo = key;
+        photoSheet();
+      }
+    }
+  } catch (e) {
+    if (e?.code === 'signed_out') return login();
+    uploading = e?.code ? why(e) : 'That photo couldn’t be read. Try a JPEG or PNG.';
+    redraw();
+  }
+});
+
 /* ------------------------------------------------------------- publishing */
+const normal = (saved) => ({ books: saved.books, work: saved.work, about: saved.about });
 const send = async (d, previous) => {
-  const shown = copy(books);
+  if (dlg.open) shut();
   state = 'saving';
   say.innerHTML = '';
   bar();
   try {
     const saved = await api('publish', d);
     before = previous;
-    base = sort(copy(saved.books));
-    // Anything changed while this was saving is still waiting to be published.
-    books = apply(base, diff(shown, books));
-    undo = [];
+    load(normal(saved));
     keep();
-    state = size(diff(base, books)) ? '' : { started: 'building', off: 'off' }[saved.deploy] ?? 'failed';
+    state = { started: 'building', off: 'off' }[saved.deploy] ?? 'failed';
     if (saved.deploy === 'off' && conn) conn.github = 'missing';
     draw();
     if (state === 'building') watch(saved.at, Date.now());
@@ -307,6 +623,17 @@ const watch = (at, began) => {
     bar();
     if (state === 'building' || (state === 'slow' && Date.now() - began < 1800000)) watch(at, began);
   }, 8000);
+};
+const publish = () => {
+  if (state === 'saving') return;
+  const stuck = blocked();
+  if (stuck.length) {
+    const w = stuck[0];
+    if (view !== 'projects') go('projects');
+    openProject(w.id);
+    return tell(`${w.title || 'Your new project'} still needs ${needs(w).join(', ')}`);
+  }
+  send(payload(B, S), copy(B));
 };
 
 /* ------------------------------------------------------------- signing in */
@@ -332,12 +659,13 @@ const field = (key, connected) => `<label for="k-${key}">${connected ? 'Replace 
   <input id="k-${key}" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="row gap"><button class="btn" data-a="connect" data-k="${key}">Connect</button></div>`;
 const openSettings = async (message = '') => {
+  open = null;
   show(`<div class="top"><h3>Settings</h3><button class="link" data-a="shut">Close</button></div><p class="gap" role="alert">${esc(message)}</p><div id="conn"><p class="dim gap">Checking…</p></div>`);
   try { conn = await api('settings'); } catch (e) { if (e?.code === 'signed_out') return login(); conn = null; }
   if (!dlg.open || !$('#conn')) return;
   $('#conn').innerHTML = !conn ? `<p class="gap">${esc(why())}</p>` : `
   <h2>Sanity</h2><p><b>${STATUS[conn.sanity]}</b></p>
-  <p class="dim sm gap">Where your books are kept. On Sanity’s tokens page, add a token called “phone editor” with the <b>Editor</b> role. Copy it and paste it here.</p>
+  <p class="dim sm gap">Where your site’s words are kept. On Sanity’s tokens page, add a token called “phone editor” with the <b>Editor</b> role. Copy it and paste it here.</p>
   <a class="link" href="${SANITY_URL}" target="_blank" rel="noopener">Open Sanity’s tokens page</a>${field('sanity', conn.sanity === 'connected')}
   <h2>GitHub</h2><p><b>${STATUS[conn.github]}</b></p>
   <p class="dim sm gap">Starts a site update each time you publish. Make a token for the <b>astro-blog</b> repository only, with <b>Actions</b> set to Read and write. It can’t change any code. Connecting starts one update, to check it works.</p>
@@ -347,7 +675,7 @@ const openSettings = async (message = '') => {
 };
 const start = async () => {
   try {
-    load((await api('books')).books);
+    load(await api('content'));
     draw();
     api('settings').then((s) => { conn = s; if (!dlg.open && !state) draw(); }, () => {});
   } catch (e) {
@@ -360,8 +688,15 @@ const start = async () => {
     app.innerHTML = `<h1>Books.</h1><p class="gap">${esc(why(e))}</p><div class="row gap"><button class="btn" data-a="reload">Try again</button></div>`;
   }
 };
+const go = (v) => {
+  view = v;
+  history.replaceState(null, '', `#${v}`);
+  draw();
+  scrollTo(0, 0);
+};
 
 const ACTIONS = {
+  go: (d) => go(d.v),
   search: openSearch, shut,
   book: (d) => sheet(d.id),
   end: (d) => end(d.id, d.s),
@@ -369,11 +704,11 @@ const ACTIONS = {
   move: (d) => {
     const b = find(d.id), note = $('#note').value.trim();
     if (b.status === d.s) return;
-    commit(`Moved to ${NAMES[d.s]}`, () => { b.note = note; put(b, d.s); });
+    if (!commit(`Moved to ${NAMES[d.s]}`, () => { b.note = note; put(b, d.s); })) return;
     if (d.s === 'read' || d.s === 'stopped') sheet(d.id, true); else shut();
   },
   first: (d) => { shut(); commit('Up next', () => put(find(d.id), 'to-read')); },
-  remove: (d) => { shut(); commit('Removed', () => { books = books.filter((b) => b.id !== d.id); }); },
+  remove: (d) => { shut(); commit('Removed', () => { S.books = S.books.filter((b) => b.id !== d.id); }); },
   hand: () => { results = []; $('#hits').innerHTML = byHand('Add it by hand.'); },
   add: (d) => {
     const r = results[d.i], title = r ? r.title : $('#t').value.trim(), author = r ? r.author : $('#w').value.trim();
@@ -383,14 +718,45 @@ const ACTIONS = {
     commit(`Added to ${NAMES[d.s]}`, () => {
       const b = { id: newId(title), title, author, note: '', link: '', sharedNote: '', coverId: r?.cover || undefined };
       put(b, d.s);
-      books.push(b);
+      S.books.push(b);
     });
   },
-  undo: () => { if (!undo.length) return; books = JSON.parse(undo.pop()); keep(); draw(); tell('Undone'); },
-  review: () => show(`<div class="top"><h3>Ready to publish</h3><button class="link" data-a="shut">Close</button></div><ul class="lst">${changes().map((c) => `<li>${esc(c)}</li>`).join('')}</ul><div class="row"><button class="btn" data-a="discard">Discard all</button><button class="btn go" data-a="publish">Publish</button></div>`, true),
-  discard: () => { shut(); commit('Discarded', () => { books = copy(base); }); },
-  publish: () => { if (dlg.open) shut(); if (state !== 'saving') send(diff(base, books), copy(base)); },
-  revert: () => { if (before && state !== 'saving') send(diff(base, before), null); },
+  proj: (d) => openProject(d.id),
+  newp: () => {
+    const id = `workStory-new-${newKey()}`;
+    commit('', () => S.work.unshift({ id, isNew: true, title: '', descriptor: '', kind: 'independent', summary: '', introduction: '', role: '', result: '',
+      link: '', cover: '', coverAlt: '', coverAsset: '', blocks: [], photos: [], order: -1, draft: false }));
+    openProject(id);
+  },
+  edit, addblock: addBlock, addpara: addParagraph,
+  kind: (d) => { const w = proj(); if (w.kind !== d.v) commit(`Marked ${KINDS[d.v]}`, () => { w.kind = d.v; }); },
+  firstp: () => { const w = proj(); commit('Shown first', () => { w.order = Math.min(...S.work.map((x) => x.order)) - 1; }); },
+  pick: (d) => { pickFor = d.for; file.click(); },
+  photo: (d) => { open.photo = d.key; photoSheet(); },
+  back: () => { open.photo = null; projectSheet(); },
+  savephoto: () => {
+    const p = proj().photos.find((x) => x.key === open.photo), next = {};
+    for (const k of ['alt', 'heading', 'caption', 'label']) next[k] = $(`#p-${k}`).value.trim();
+    open.photo = null;
+    if (Object.keys(next).some((k) => next[k] !== p[k])) commit('Photo saved', () => Object.assign(p, next)); else projectSheet();
+  },
+  dropphoto: () => { const w = proj(), key = open.photo; open.photo = null; commit('Photo removed', () => { w.photos = w.photos.filter((x) => x.key !== key); }); },
+  undo: () => { if (!undo.length) return; S = JSON.parse(undo.pop()); keep(); redraw(); tell('Undone'); },
+  review: () => {
+    open = null;
+    const stuck = blocked();
+    show(`<div class="top"><h3>Ready to publish</h3><button class="link" data-a="shut">Close</button></div><ul class="lst">${changes().map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+    ${stuck.map((w) => `<p class="note sm">${esc(w.title || 'Your new project')} still needs ${esc(needs(w).join(', '))}.</p>`).join('')}
+    <div class="row gap"><button class="btn" data-a="discard">Discard all</button><button class="btn go" data-a="publish">Publish</button></div>`, true);
+  },
+  discard: () => { shut(); commit('Discarded', () => { S = copy(B); }); },
+  publish,
+  revert: () => {
+    if (!before || state === 'saving') return;
+    const d = payload(B, before);
+    if (B.work.some((w) => !before.work.some((x) => x.id === w.id))) tell('A new project stays up. Remove it in Studio if you need to.');
+    send(d, null);
+  },
   reload: start,
   settings: () => openSettings(),
   setup: () => login('', true),
@@ -401,7 +767,7 @@ const ACTIONS = {
     button.textContent = 'Checking…';
     try {
       await api('settings', { [d.k]: token });
-      if (d.k === 'sanity' && !base.length) { shut(); return start(); }
+      if (d.k === 'sanity' && !B) { shut(); return start(); }
       openSettings(d.k === 'github' ? 'GitHub connected. Your site is updating, to check it works.' : 'Sanity connected.');
     } catch (e) {
       if (e?.code === 'signed_out') return login();
@@ -417,13 +783,18 @@ const ACTIONS = {
 };
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-a]');
-  if (button) ACTIONS[button.dataset.a]?.(button.dataset);
+  if (button) ACTIONS[button.dataset.a]?.(button.dataset, button);
 });
-// Closing Settings may have changed what the list should say.
-dlg.addEventListener('close', () => { if ($('.find')) draw(); });
+// Closing a sheet goes back to the page, which may need to show what changed. An empty new project is let go.
+dlg.addEventListener('close', () => {
+  const w = proj();
+  if (w?.isNew && !w.title && !w.coverAsset && !w.blocks.length && !w.photos.length) { S.work = S.work.filter((x) => x !== w); keep(); }
+  open = null;
+  if (S && !$('#login')) draw();
+});
 document.addEventListener('input', (e) => {
   if (e.target.id === 'q') search(e.target.value);
-  if (e.target.id === 'note') grow(e.target);
+  if (e.target.id === 'note' || e.target.closest('#dlg') && e.target.tagName === 'TEXTAREA') grow(e.target);
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault();

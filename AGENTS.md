@@ -84,8 +84,10 @@ landing pages (`/contact/sent`, `/contact/failed`, `/reading/sent`,
 `/reading/failed`) are prerendered. There is no analytics, no stored submission
 and no scheduled job.
 
-`/edit` is Hamish's phone editor for the reading list. It exists only on AWS:
-`infra/functions/editor/app.ts` holds the routes, `page.html` the client and
+`/edit` is Hamish's phone editor for books, projects and the About page. It exists
+only on AWS: `infra/functions/editor/app.ts` holds the routes, `pages.ts` the
+project and About rules (kept in step with `src/content/validate.ts`, so an edit
+cannot fail the build), `page.html` the client and
 `lambda.ts` the wiring. `tests/editor.test.ts` covers it. Its password and tokens
 are set from the page and live only in Parameter Store (see `infra/README.md`); a
 publish starts the deploy workflow itself. The page's CSP allows
