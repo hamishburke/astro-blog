@@ -52,7 +52,7 @@ export function initFeedFilter(): void {
     // The pinned band introduces the whole index, so it goes once a view is chosen.
     if (startHere) startHere.hidden = state !== 'all';
     const current = new URL(window.location.href);
-    // Keep the local writing fallback consistent with its Netlify redirect.
+    // Keep the local writing fallback consistent with its edge redirect.
     current.pathname = '/work';
     const next = feedFilterUrl(current, state);
     if (push) history.pushState(null, '', next);

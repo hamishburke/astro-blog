@@ -194,7 +194,7 @@ curl -sI https://www.hamishburke.com | grep -iE '^HTTP|location' # 301 to https:
 
 Then submit both forms in a browser, with JavaScript on and off.
 
-### 11. Switch off Netlify (a day later)
+### 11. Switch off Netlify (a day later; done 17/12/2026)
 
 Putting the two DNS records back is the rollback until you do this. In Netlify,
 remove the custom domain, then delete the site. In Sanity, delete the webhook

@@ -24,11 +24,6 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# Local Netlify folder
-.netlify
-
 .github/copilot-instructions.md
 .tokensave
 
-# Netlify edge function bundling
-deno.lock

@@ -1,12 +1,13 @@
 /**
  * The two halves of Accept-header negotiation that can be checked without a
  * deploy: the HTML-to-markdown conversion the build writes, and the route-to-
- * twin mapping the edge function resolves.
+ * twin mapping the page advertises. The CloudFront edge function that serves
+ * the twin belongs to hosting-infra and is tested there.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { htmlToMarkdown } from '../src/content/htmlToMarkdown';
-import negotiate, { markdownTwin } from '../netlify/edge-functions/markdown';
+import { markdownTwin } from '../src/site/markdown';
 
 const page = (body: string) => `<!doctype html><html><head><title>T</title></head><body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -51,51 +52,4 @@ test('maps a route to the file the build wrote', () => {
   assert.equal(markdownTwin('/about'), '/about.md');
   assert.equal(markdownTwin('/posts/some-slug'), '/posts/some-slug.md');
   assert.equal(markdownTwin('/work/'), '/work.md');
-});
-
-/** Stands in for the platform: records what was asked for, answers with a twin. */
-function stubContext(twin: string | null) {
-  const asked: string[] = [];
-  const next = async (request: Request): Promise<Response> => {
-    asked.push(new URL(request.url).pathname);
-    return twin === null ? new Response('not found', { status: 404 }) : new Response(twin);
-  };
-  return { asked, context: { next } as never };
-}
-
-const ask = (path: string, accept: string, method = 'GET') =>
-  new Request(`https://hamishburke.com${path}`, { method, headers: { accept } });
-
-test('answers a markdown request with the twin and its headers', async () => {
-  const { asked, context } = stubContext('# About\n');
-  const response = await negotiate(ask('/about', 'text/markdown'), context);
-
-  assert.deepEqual(asked, ['/about.md']);
-  assert.equal(response?.status, 200);
-  assert.equal(response?.headers.get('content-type'), 'text/markdown; charset=utf-8');
-  assert.equal(response?.headers.get('vary'), 'Accept');
-  assert.equal(response?.headers.get('x-markdown-tokens'), '2');
-  assert.equal(await response?.text(), '# About\n');
-});
-
-test('leaves a browser request alone', async () => {
-  const { asked, context } = stubContext('# About\n');
-  const response = await negotiate(ask('/about', 'text/html,application/xhtml+xml,*/*;q=0.8'), context);
-
-  assert.equal(response, undefined);
-  assert.deepEqual(asked, []);
-});
-
-test('leaves files, non-GET methods and missing twins alone', async () => {
-  const file = stubContext('# About\n');
-  assert.equal(await negotiate(ask('/rss.xml', 'text/markdown'), file.context), undefined);
-  assert.deepEqual(file.asked, []);
-
-  const post = stubContext('# About\n');
-  assert.equal(await negotiate(ask('/about', 'text/markdown', 'POST'), post.context), undefined);
-  assert.deepEqual(post.asked, []);
-
-  const missing = stubContext(null);
-  assert.equal(await negotiate(ask('/nope', 'text/markdown'), missing.context), undefined);
-  assert.deepEqual(missing.asked, ['/nope.md']);
 });

@@ -49,7 +49,7 @@ export const PARAMETERS = {
  */
 export const CSP_HEADER = "frame-ancestors 'none'";
 
-/** Headers netlify.toml set on every response, beyond what StaticSite sets. */
+/** Headers set on every response, beyond what StaticSite sets. */
 export const EXTRA_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',

@@ -13,7 +13,8 @@ import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
-import { markdownTwin } from '../netlify/edge-functions/markdown';
+import { REDIRECTS } from '../infra/redirects';
+import { markdownTwin } from '../src/site/markdown';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -51,10 +52,9 @@ test('the animated homepage name remains a heading in its markdown twin', { skip
   assert(markdown.startsWith(`# ${name.trim()}\n`), 'markdown must retain the homepage heading');
 });
 
-/** Redirect sources declared in netlify.toml, which internal links may target. */
+/** Redirect sources the edge answers, which internal links may target. */
 function redirectSources(): string[] {
-  const toml = readFileSync(join(root, 'netlify.toml'), 'utf8');
-  return [...toml.matchAll(/^\s*from\s*=\s*"([^"]+)"/gm)].map((match) => match[1]!);
+  return Object.keys(REDIRECTS);
 }
 
 /** Whether a site-relative path resolves to something the build produced. */
@@ -215,7 +215,7 @@ test('the build produced the pages the preserve list promises', { skip }, () => 
 });
 
 // Asserting against markdownTwin is what keeps the href Base.astro advertises
-// and the path the edge function resolves from drifting apart.
+// and the file the build wrote from drifting apart.
 test('every page advertises a markdown twin the build wrote', { skip }, () => {
   for (const page of pages) {
     const href = parse(page.html).querySelector('link[type="text/markdown"]')?.getAttribute('href');
