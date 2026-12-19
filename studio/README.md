@@ -11,8 +11,9 @@ pnpm run studio:dev
 pnpm run studio:build
 ```
 
-To deploy, run `pnpm run studio:deploy` from the repository root. Publishing content still
-requires a Netlify rebuild before it appears on the static site.
+To deploy, run `pnpm run studio:deploy` from the repository root. Publishing content
+starts the AWS deploy workflow through a Sanity webhook, and the change appears once that
+run finishes.
 
 The Studio package manifest is a symlink to the root manifest because the Sanity CLI
 requires a manifest in its project directory. Dependency versions and installation remain

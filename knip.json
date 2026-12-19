@@ -4,7 +4,6 @@
     ".": {
       "entry": [
         "src/client/shell.ts",
-        "netlify/edge-functions/*.ts",
         "scripts/*.{ts,mjs}"
       ],
       "ignore": [

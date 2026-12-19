@@ -7,7 +7,7 @@ recreate either as a separate file.
 
 ## Commands
 
-Package manager is **pnpm** (CI and Netlify both use it; `pnpm-lock.yaml` is the
+Package manager is **pnpm** (CI and the AWS deploy both use it; `pnpm-lock.yaml` is the
 committed lockfile, at `lockfileVersion: '9.0'`).
 
 ```bash
@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm run dev          # dev server on :4321
 pnpm run build        # astro check && astro build && the markdown twins - type errors fail the build
 pnpm run test         # tsx --test tests/*.test.ts
-pnpm run preview      # serve dist/ statically (astro preview is unsupported by the Netlify adapter)
+pnpm run preview      # serve dist/ statically, with extensionless URLs as CloudFront serves them
 pnpm run check        # astro check && knip
 pnpm run icons        # regenerate favicon, app icons and og-default.png
 pnpm run migrate      # dataset migration; destructive, see Footguns
@@ -38,12 +38,11 @@ building to get the whole suite.
 
 `SANITY_PROJECT_ID` is required and validated at config load through
 `astro:env`, so a missing `.env` fails before Astro starts. The id is public
-(`qnuj1c4o`, also in `netlify.toml` and CI). Defaults: `SANITY_DATASET=production`,
+(`qnuj1c4o`, also in CI and the deploy workflow). Defaults: `SANITY_DATASET=production`,
 `SANITY_API_VERSION=2024-01-01`.
 
 `RESEND_API_KEY` and `NOTIFICATION_FROM` are the only runtime secrets, used by
-the two form handlers. They are set in Netlify, and on AWS they live in SSM
-Parameter Store (`/hamishburke/resend-api-key`, `/hamishburke/notification-from`)
+the two form handlers. They live in SSM Parameter Store (`/hamishburke/resend-api-key`, `/hamishburke/notification-from`)
 where the forms Lambda reads them. Both are read through `src/server/secrets.ts`
 from `process.env` rather than `astro:env/server` so the tests can import the
 modules under `tsx`.
@@ -55,31 +54,27 @@ and the Studio build on Node 22 and pnpm 10 with the three Sanity variables set.
 A failure that only reproduces locally is usually a version or env mismatch.
 
 `.github/workflows/deploy-aws.yml` builds and uploads to the AWS bucket on a push
-to `main`, by hand, and on a Sanity publish. It skips
-itself until the `AWS_SITE_BUCKET` repository variable exists.
+to `main`, by hand, and on a Sanity publish.
 
-Config files: `astro.config.ts`, `sanity.config.ts` (in `studio/`), `netlify.toml`,
+Config files: `astro.config.ts`, `sanity.config.ts` (in `studio/`),
 `infra/` (the CDK app; see `infra/README.md`).
 
-## Hosting (mid-migration, December 2026)
+## Hosting
 
-The site is moving from Netlify to AWS (S3 and CloudFront through the
-`hosting-infra` package, plus one Lambda for the forms). The plan is
-`docs/exec-plans/2026-12-14-aws-hosting.md` and the deploy steps are in
-`infra/README.md`. Until the DNS switch, both deploy from `main`, so the
-legacy redirects exist twice: `netlify.toml` for Netlify and `infra/redirects.ts`
-for CloudFront, and `tests/redirects.test.ts` fails if they disagree. Change both
-together. `infra/` is its own npm package outside the pnpm workspace because
-`hosting-infra` is a private GitHub dependency CI cannot install.
+The site is on AWS: S3 and CloudFront through the `hosting-infra` package, plus
+one Lambda for the forms and one for `/edit`. Netlify was switched off on
+2026-12-17. The migration plan is `docs/exec-plans/completed/2026-12-14-aws-hosting.md`
+and the deploy steps are in `infra/README.md`. `infra/` is its own npm package
+outside the pnpm workspace because `hosting-infra` is a private GitHub
+dependency CI cannot install.
 
 ## Rendering model (read this before touching a route)
 
-`output: 'static'` with the Netlify adapter; every content route is baked to HTML
-at build time from Sanity. `build: { format: 'file' }` and
-`trailingSlash: 'never'`. Request-time inputs do not exist on a prerendered page.
-The only server routes are `api/contact.ts` and `api/recommend.ts`, thin
-wrappers over `src/server/forms.ts`. On AWS the same handlers run in
-`infra/functions/forms.ts` behind CloudFront at `/api/*`. Their no-script
+`output: 'static'` with no adapter; every route is baked to HTML at build time
+from Sanity. `build: { format: 'file' }` and `trailingSlash: 'never'`.
+Request-time inputs do not exist on a prerendered page. Astro has no server
+routes: the two form handlers in `src/server/forms.ts` run in
+`infra/functions/forms.ts`, the Lambda behind CloudFront at `/api/*`. Their no-script
 landing pages (`/contact/sent`, `/contact/failed`, `/reading/sent`,
 `/reading/failed`) are prerendered. There is no analytics, no stored submission
 and no scheduled job.
@@ -97,9 +92,9 @@ page, `STATUSES` in `app.ts` and `NAMES` in `page.html`.
 
 Content negotiation is the one request-time behaviour above the build: when a
 request asks for `text/markdown`, the `.md` twin that `scripts/build-markdown.ts`
-wrote beside each page is served instead. On Netlify that is
-`netlify/edge-functions/markdown.ts`; on CloudFront it is the `StaticSite` edge
-function (`markdownNegotiation: true` in `infra/lib/blog-stack.ts`).
+wrote beside each page is served instead, by the `StaticSite` edge function
+(`markdownNegotiation: true` in `infra/lib/blog-stack.ts`). `src/site/markdown.ts`
+holds the route-to-twin mapping `Base.astro` advertises.
 
 `ARCHITECTURE.md` is the authoritative description of the layers and the
 invariants. Read it before anything structural; the short version is below.
@@ -149,9 +144,9 @@ in `docs/exec-plans/`, finished ones under `completed/`.
 - Sanity schemas live only in `src/sanity/schemaTypes/`. Both Studio configs
   import them; do not recreate a schema mirror or a separate Studio dependency
   tree. React exists only under `studio/`.
-- Legacy URL policy lives only in `netlify.toml`. Astro's `redirects` config is
-  deliberately unused because it emits meta-refresh pages that outrank the
-  Netlify rules.
+- Legacy URL policy lives only in `infra/redirects.ts`, which the CloudFront
+  Function enforces. Astro's `redirects` config is deliberately unused because
+  it emits meta-refresh pages that outrank the edge rules.
 - If routing or canonical behaviour changes, review `src/layouts/Base.astro`,
   `src/site/seo.ts`, `src/site/config.ts` and the four crawl endpoints together.
 - If architecture or invariants change, update `ARCHITECTURE.md` in the same
@@ -168,11 +163,13 @@ in `docs/exec-plans/`, finished ones under `completed/`.
   edge CDN: that purges per query and per region over several minutes, so a build
   started by a publish bakes some pages fresh and others stale. On 2026-09-12 one
   write across nine documents left `/about` new while `/` and `/work` were old.
-- Publishing in Studio does not deploy the site. A Netlify build hook has to
-  fire, and it is configured in Netlify and Sanity, not in this repository.
+- Publishing in Studio deploys the site only through the Sanity webhook that
+  sends a `sanity-publish` repository_dispatch to the deploy workflow. The
+  webhook is configured in Sanity, not in this repository.
 - `pnpm run preview` is `scripts/serve-dist.ts`, a static server over `dist/`
-  with Netlify's pretty URLs. Server routes, `netlify.toml` redirects and the
-  markdown edge function do not run there.
+  with extensionless URLs. The forms, the legacy redirects and markdown
+  negotiation do not run there, and neither `pnpm run dev` nor preview has an
+  `/api/*`, so a form submitted locally fails.
 - `pnpm run migrate subtractive` unsets the legacy fields on every work story and
   post and deletes the retired `project`, `aphorism` and `projectsIndexPage`
   documents. Only the pre-rewrite export under `.sanity-backups/` can restore
@@ -184,10 +181,9 @@ in `docs/exec-plans/`, finished ones under `completed/`.
 - On CloudFront, every 403 and 404 from any origin, the forms Lambda included,
   is replaced by the HTML 404 page. The form handlers must never answer 403 or
   404; a wrong origin is a 400 for that reason.
-- The markdown twins only exist after a build, and the Netlify CLI does not run
-  edge functions in this repo (`netlify dev` and `netlify serve` both fall back
-  to a plain static server that never invokes them). Content negotiation
-  therefore cannot be exercised locally; confirm it on a deploy preview with
+- The markdown twins only exist after a build, and the edge function that
+  serves them runs only on CloudFront. Content negotiation therefore cannot be
+  exercised locally; confirm it after a deploy with
   `curl -sI <url> -H 'Accept: text/markdown'`.
 - Astro does not hash the content of an `is:inline set:html` script. `Base.astro`
   calls `Astro.csp.insertScriptHash` for the theme resolver, and removing that
