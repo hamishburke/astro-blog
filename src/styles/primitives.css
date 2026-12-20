@@ -223,7 +223,7 @@ details[open] > .btn--icon {
   appearance: none;
   background: transparent;
   border: 1px solid var(--color-stroke-control);
-  border-radius: var(--radius-full);
+  border-radius: var(--button-radius);
   color: var(--color-text-secondary);
   cursor: pointer;
   display: inline-flex;
@@ -234,20 +234,14 @@ details[open] > .btn--icon {
   gap: var(--spacing-2);
   line-height: 1;
   margin: 0;
-  min-block-size: 2rem;
+  min-block-size: var(--control-height-md);
   padding: 0 var(--spacing-3);
   position: relative;
   transition: var(--control-transition);
   user-select: none;
   white-space: nowrap;
 }
-/* The chip draws at 2rem but takes taps across 2.75rem. A chip group needs a
-   row gap of at least --spacing-3 so neighbouring hit areas do not overlap. */
-.chip::before {
-  content: '';
-  inset: calc((var(--control-height-md) - 2rem) / -2) 0;
-  position: absolute;
-}
+/* Keep the visible control and its tap area together. */
 .chip:hover { border-color: var(--color-text-secondary); color: var(--color-text-primary); }
 .chip:active { transform: scale(0.97); }
 .chip:focus-visible { outline: var(--control-ring); outline-offset: 2px; }

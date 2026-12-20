@@ -17,3 +17,9 @@ test('scripts, styles, buttons and comments cannot leak into article metadata', 
   assert.equal(result.text, 'Visible');
   assert.deepEqual(result.citations, []);
 });
+
+test('section navigation preserves rendered anchors and inline formatting text', async () => {
+  const { sectionLinks } = await import('../src/content/metadata');
+  assert.deepEqual(sectionLinks('<h2 id="a">Using <code>A</code></h2><h3 id="b">B</h3><h2 id="a-2">A</h2>'),
+    [{ id: 'a', title: 'Using A' }, { id: 'a-2', title: 'A' }]);
+});

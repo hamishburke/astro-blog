@@ -35,7 +35,6 @@ const { item } = Astro.props;
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--letter-spacing-wide);
     margin: 0 0 var(--spacing-3);
-    text-transform: uppercase;
   }
 
   .evidence__heading {
@@ -45,10 +44,9 @@ const { item } = Astro.props;
     max-width: 28ch;
   }
 
-  /* Matches the elevated covers: no border, rounded, lifted off the page. */
   .evidence__frame {
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--color-stroke-subtle);
     overflow: hidden;
   }
 

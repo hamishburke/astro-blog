@@ -336,3 +336,10 @@ If the header grows, change that token with it.
   constant time; a request without it gets a 401.
 - Never commit secrets. `RESEND_API_KEY` and `NOTIFICATION_FROM` are set in
   Netlify and in SSM Parameter Store, and read through `src/server/secrets.ts`.
+
+## Story navigation
+
+Case studies and posts use a shared reading column. SectionLinks extracts the
+existing top-level h2 anchors from rendered HTML at build time for pieces with
+at least three sections. Links therefore follow the renderer's own slug and
+duplicate handling. Project artifacts sit beside the opening, before the story.

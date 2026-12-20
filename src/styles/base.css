@@ -116,7 +116,6 @@ h6 {
   font-size: var(--type-body);
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
   letter-spacing: var(--letter-spacing-wide);
   margin-bottom: var(--spacing-3);
 }
@@ -175,4 +174,25 @@ button {
     transition-duration: 0.01ms;
     scroll-behavior: auto;
   }
+}
+
+/* The article text and the project cover share a left edge on wide screens. */
+.story-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-8);
+  margin-block: var(--spacing-12);
+  overflow-wrap: anywhere;
+}
+.story-layout > :last-child { max-width: var(--reading-width); min-width: 0; }
+.story-index:not(:has(nav, p)) { display: none; }
+@media (min-width: 60rem) {
+  .story-layout {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: var(--spacing-12);
+  }
+  .story-index { max-width: 24rem; }
+  .story-layout > :last-child { grid-column: 2; }
+  .story-layout:not(:has(.story-index nav, .story-index p)) { display: block; }
 }

@@ -1,4 +1,5 @@
 ---
+import SectionLinks from '../../components/SectionLinks.astro';
 import Base from '../../layouts/Base.astro';
 import ArticleHeader from '../../components/ArticleHeader.astro';
 import PostEmbed from '../../components/PostEmbed.astro';
@@ -70,6 +71,8 @@ const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : un
       )
     }
 
+    <div class="story-layout">
+      <div class="story-index"><SectionLinks html={html} title={post.title} /></div>
     <div class="prose article__body">
       {
         segments.map((segment) => segment.type === 'component'
@@ -78,15 +81,13 @@ const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : un
       }
     </div>
 
+    </div>
     <RelatedList entries={related} />
   </article>
 </Base>
 
 <style>
-  .article {
-    margin-inline: auto;
-    max-width: var(--reading-width);
-  }
+
 
   .article__cover {
     border: 1px solid var(--color-stroke-subtle);
@@ -101,7 +102,5 @@ const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : un
     width: 100%;
   }
 
-  .article__body {
-    margin-top: var(--spacing-10);
-  }
+  .article__body > :global(:first-child) { margin-top: 0; }
 </style>
