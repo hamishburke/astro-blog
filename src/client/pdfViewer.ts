@@ -1,7 +1,7 @@
 /**
  * Renders a report PDF onto a canvas. PDF.js comes from npm and the document
- * is fetched straight from the Sanity CDN, which sends CORS headers for this
- * origin; the worker is a hashed asset under /_astro, which satisfies
+ * is fetched from the static copy of the published PDF on the same
+ * origin. The worker is a hashed asset under /_astro, which satisfies
  * `worker-src 'self'`.
  */
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -13,7 +13,7 @@ const RESIZE_DEBOUNCE_MS = 250;
 const GUTTER_PX = 32;
 
 export async function initPdfViewer(root: HTMLElement): Promise<void> {
-  const url = root.dataset.pdfUrl;
+  const url = root.dataset.preview;
   const canvas = root.querySelector<HTMLCanvasElement>('[data-pdf="canvas"]');
   const container = root.querySelector<HTMLElement>('[data-pdf="container"]');
   const loading = root.querySelector<HTMLElement>('[data-pdf="loading"]');

@@ -207,6 +207,9 @@ test('browser filters restore linked writing via URL, history and empty state', 
     listeners.get('allclick')!();
     assert.deepEqual(visible(), ['work']);
     assert.equal(location.href, 'https://example.com/work?q=city#entries');
+    search.value = 'report';
+    listeners.get('undefinedinput')!();
+    assert.deepEqual(visible(), ['writing'], 'a linked report can match when its parent does not');
     search.value = '';
     listeners.get('undefinedinput')!();
     listeners.get('writingclick')!();

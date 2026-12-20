@@ -97,7 +97,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
     </blockquote>
   </header>
 
-  <nav class="shelf" aria-label={copy.headline}>
+  <nav data-markdown-skip class="shelf" aria-label={copy.headline}>
     {grouped.map(group => (
       <div>
         <a class="shelf__heading" href={`#reading-${group.status}`}>{group.heading}</a>
@@ -138,7 +138,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
                       image={item.coverImage}
                       alt={`Cover of ${item.title}`}
                       widths={[112, 224, 384]}
-                      sizes={group.status === 'reading' ? '(min-width: 48rem) 12rem, 7rem' : '7rem'}
+                      sizes="(min-width: 48rem) 7rem, 5rem"
                       aspect={2 / 3}
                       loading={group.status === 'reading' ? 'eager' : 'lazy'}
                     />

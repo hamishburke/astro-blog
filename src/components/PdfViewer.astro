@@ -1,4 +1,5 @@
 ---
+import { reportAsset } from '../content/reportAsset';
 import Icon from './Icon.astro';
 import type { IconName } from './icons';
 import { NEW_TAB_NOTE_ID } from '../site/config';
@@ -34,7 +35,7 @@ const zoomControls: Control[] = [
 const hint = (control: Control) => (control.key ? `${control.label} (${control.key})` : control.label);
 ---
 
-<div class="pdf-viewer" data-pdf-viewer data-pdf-url={url}>
+<div class="pdf-viewer" data-markdown-skip data-pdf-viewer data-preview={`/media/reports/${reportAsset(url)}.pdf`} hidden data-pdf-url={url}>
   <div class="pdf-viewer__toolbar">
     <div class="pdf-viewer__group">
       {
@@ -100,6 +101,7 @@ const hint = (control: Control) => (control.key ? `${control.label} (${control.k
   import { initPdfViewer } from '../client/pdfViewer';
 
   document.querySelectorAll<HTMLElement>('[data-pdf-viewer]').forEach((root) => {
+    root.hidden = false;
     void initPdfViewer(root);
   });
 </script>

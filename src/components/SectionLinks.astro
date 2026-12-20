@@ -7,7 +7,7 @@ const links = sectionLinks(html);
 ---
 
 {links.length >= 3 && (
-  <nav class="sections" aria-label={title}>
+  <nav data-markdown-skip class="sections" aria-label={title}>
     <ol>
       {links.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
     </ol>

@@ -173,10 +173,10 @@ script, and `Base.astro` hashes that exact constant into `script-src` with
 `is:inline set:html` script by itself, so that call is load-bearing; `Base.astro`
 throws if `security.csp` is ever turned off. Everything else is a bundled module,
 covered by `'self'`.
-The same boot script marks scripting as enabled before first paint, so the
-homepage can hide its introduction initially without a flash or a second inline
-script. Its reveal uses class/data selectors and the Web Animations API, never
-an inline style attribute.
+Home's intro is always visible. Secondary navigation and interactive PDF
+controls use data-markdown-skip to keep the generated twins free of duplicated
+covers, in-page links and loading messages. The direct PDF link stays visible.
+A search can expose a linked piece on its own if its parent does not match.
 
 **No syntax highlighter.** Shiki emits inline styles, so
 `markdown: { syntaxHighlight: false }` is set and code blocks render as plain
@@ -306,8 +306,11 @@ If the header grows, change that token with it.
   flash while scrolling, so the poster is rendered as a real `<img>` in the
   frame and the clip is layered over it: the still sets the frame's height and
   is what shows whenever the clip has no frame to paint. Clips load on demand.
-- **`pdfjs-dist` comes from npm** and fetches report PDFs straight from the
-  Sanity CDN, which sends CORS headers for this origin. Its worker is imported
+- **`pdfjs-dist` comes from npm** and loads a same-origin static copy from
+  `/media/reports/<asset>.pdf`. Sanity direct downloads work but cross-origin
+  fetches may return 403. The build deduplicates published Sanity file URLs
+  and checks the PDF signature and byte size. Direct links and structured
+  metadata retain the upstream URL. Its worker is imported
   with `?url`, so it is a hashed asset under `/_astro` and satisfies
   `worker-src 'self'`. Its 100% zoom fits the page to the container width;
   larger scales grow the canvas inside a keyboard-focusable scroll region.

@@ -80,7 +80,7 @@ featuredMetadata.push({
           </h2>
           <div class="preview" id={`preview-${index}`}>
             <div class="feature__media">
-              <a class="visual-link" href={href} tabindex="-1" aria-hidden="true">
+              <a class="visual-link" href={href} tabindex="-1">
                 {teaser && cover ? <VideoCover {...teaser} alt={cover.alt} priority={index === 0} /> :
                   cover ? <WorkCover cover={cover} priority={index === 0} sizes="(min-width: 80rem) 47rem, (min-width: 60rem) 58vw, 94vw" /> : <span class="type-cover">{title}</span>}
               </a>
@@ -164,7 +164,7 @@ featuredMetadata.push({
   }
   .feature h2 a { display: flex; align-items: center; padding-block: var(--spacing-4); }
   .feature__media { position: relative; min-width: 0; }
-  .visual-link { display: block; text-decoration: none; }
+  .visual-link { color: inherit; display: block; text-decoration: none; }
   .feature__toggle { position: absolute; bottom: var(--spacing-3); right: var(--spacing-3); }
   .feature__toggle .feature__glyph--play,
   .feature__toggle[data-playing='false'] .feature__glyph--pause { display: none; }
@@ -173,8 +173,7 @@ featuredMetadata.push({
   .description p { line-height: 1.5; }
   .description .text-link { margin-top: var(--spacing-2); }
   .all-work { text-align: right; padding-block: var(--spacing-3) var(--spacing-8); }
-  .elsewhere { display: grid; gap: var(--spacing-8); }
-  .elsewhere { border-top: 1px solid; padding-top: var(--spacing-6); }
+  .elsewhere { display: grid; gap: var(--spacing-8); border-top: 1px solid; padding-top: var(--spacing-6); }
 
   .elsewhere p { max-width: 48ch; color: var(--color-text-secondary); }
   @media (min-width: 48rem) {

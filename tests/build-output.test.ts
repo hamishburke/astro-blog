@@ -88,7 +88,7 @@ test('the combined index uses the same rows for projects and writing in one hidd
   assert.equal(document.querySelectorAll('[data-start-here]').length, 0);
   assert.doesNotMatch(document.toString(), /valueScore|valueReason|data-(?:score|ranking|rank)=/);
   const workLinks = entries.filter((entry) => entry.getAttribute('data-feed-type') === 'work')
-    .map((entry) => entry.querySelector('.entry-row h3 a')?.getAttribute('href'));
+    .map((entry) => entry.querySelector('.entry-row h2 a')?.getAttribute('href'));
   assert.equal(new Set(workLinks).size, workLinks.length);
   assert(entries.filter((entry) => entry.getAttribute('data-feed-type') === 'writing')
     .every((entry) => entry.querySelector('.entry-row')));
@@ -99,8 +99,10 @@ test('the combined index uses the same rows for projects and writing in one hidd
   assert.equal(views[0]?.getAttribute('aria-pressed'), 'true');
   assert(document.querySelector('[data-feed-controls][role="group"][aria-label]'));
   assert(!document.querySelector('[data-feed-tag], [data-feed-status], [data-feed-reset], select'));
-  assert(entries.some((entry) => entry.querySelector('.entry-row__content .entry-tags')));
-  assert(entries.some((entry) => entry.querySelector('.entry-row__content .entry-tags')));
+  for (const type of ['work', 'writing']) {
+    assert(entries.some(entry => entry.getAttribute('data-feed-type') === type && entry.querySelector('.entry-row__content .entry-tags')));
+  }
+  assert(entries.every(entry => entry.querySelector('h2.entry-title a')));
   assert(!document.querySelector('.entry-tags a, .entry-tags button'));
 });
 
@@ -287,7 +289,7 @@ test('index graph lists match the entries visitors can actually browse', { skip 
     const list = graph.find((node) => node['@type'] === 'ItemList')!;
     const entries = document.querySelectorAll('[data-feed-entry]:not([hidden])');
     assert.equal(list.numberOfItems, entries.length, page.path);
-    const visibleUrls = entries.map((entry) => entry.querySelector('h3 a')?.getAttribute('href') ?? entry.querySelector('.entry-row h3 a')?.getAttribute('href'));
+    const visibleUrls = entries.map((entry) => entry.querySelector('.entry-title a')?.getAttribute('href'));
     const graphUrls = list.itemListElement.map((item: any) => graph.find((node) => node['@id'] === item.item['@id'])!.url);
     assert.deepEqual(graphUrls, visibleUrls.map((url) => `${SITE_URL}${url}`), page.path);
   }
@@ -337,10 +339,10 @@ test('ranked default HTML groups each associated piece with exactly one project'
   assert(associated.length > 0, 'fixture must exercise real linked writing');
   for (const row of associated) {
     assert(row.hasAttribute('hidden'));
-    const href = row.querySelector('.entry-row h3 a')!.getAttribute('href')!;
+    const href = row.querySelector('.entry-row h2 a')!.getAttribute('href')!;
     const ownerHref = row.getAttribute('data-associated-work');
     const owners = work.querySelectorAll('[data-feed-type="work"]').filter(owner =>
-      owner.querySelector('h3 a')?.getAttribute('href') === ownerHref);
+      owner.querySelector('h2 a')?.getAttribute('href') === ownerHref);
     assert.equal(owners.length, 1);
     assert.equal(owners[0]!.querySelectorAll('.entry-row__writing a').filter(link => link.getAttribute('href') === href).length, 1);
   }
@@ -351,5 +353,42 @@ test('ranked default HTML groups each associated piece with exactly one project'
     assert.equal(document.querySelectorAll('[data-feed-entry] [data-feed-entry]').length, 0);
     const ids = document.querySelectorAll('[id]').map(node => node.id);
     assert.equal(new Set(ids).size, ids.length);
+  }
+});
+
+test('the gallery works without script and its media stays inline', { skip }, () => {
+  const home = parse(readFileSync(join(dist, 'index.html'), 'utf8'));
+  const items = home.querySelectorAll('[data-gallery] .feature');
+  assert(items.length);
+  for (const item of items) {
+    const href = item.querySelector('h2 a')?.getAttribute('href');
+    assert(href);
+    assert.equal(item.querySelector('.description .text-link')?.getAttribute('href'), href);
+    assert(!item.querySelector('.preview[hidden], .visual-link[aria-hidden]'));
+  }
+  for (const video of home.querySelectorAll('video')) {
+    assert(video.hasAttribute('playsinline') && video.hasAttribute('muted'));
+    assert(!video.hasAttribute('autoplay'));
+  }
+});
+
+test('the report viewer has a static PDF and a separate direct download', { skip }, () => {
+  for (const page of pages.filter(page => page.path.startsWith('/reports/'))) {
+    const document = parse(page.html);
+    const viewer = document.querySelector('[data-pdf-viewer]')!;
+    const local = viewer.getAttribute('data-preview')!;
+    assert.match(local, /^\/media\/reports\/[a-f0-9]+\.pdf$/);
+    assert.equal(readFileSync(join(dist, local)).subarray(0, 5).toString(), '%PDF-');
+    assert.equal(document.querySelector('.report__actions a')?.getAttribute('href'), viewer.getAttribute('data-pdf-url'));
+  }
+});
+
+test('book and story navigation point at their rendered targets', { skip }, () => {
+  for (const page of pages) {
+    const document = parse(page.html);
+    for (const link of document.querySelectorAll('.shelf a, .sections a')) {
+      const hash = link.getAttribute('href')!;
+      assert(document.getElementById(hash.slice(1)), page.path + hash);
+    }
   }
 });

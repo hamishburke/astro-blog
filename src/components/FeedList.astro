@@ -21,9 +21,9 @@ const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(ent
           const { entry } = row;
           return (
           <li class="feed-entry" data-feed-entry data-feed-type={entry.type}
-            data-date={entry.publishedAt} data-associated-work={row.associatedWork}
+            data-entry-url={entry.href} data-date={entry.publishedAt} data-associated-work={row.associatedWork}
             hidden={!matchesFeedFilter(entry.type, defaultType, !!row.associatedWork)}>
-            <FeedRow entry={entry} linkedWriting={row.linkedWriting}
+            <FeedRow entry={entry} heading={year ? 'h3' : 'h2'} linkedWriting={row.linkedWriting}
               parentCover={row.associatedWork ? covers.get(row.associatedWork) : undefined}>
               <time class="feed-date" datetime={entry.publishedAt}>
                 <span>{formatFullDate(entry.publishedAt)}</span>

@@ -62,9 +62,16 @@ export function initFeedFilter(): void {
     let visible = 0;
     const query = search?.value.trim() ?? '';
     const words = query.toLowerCase().split(/\s+/);
-    for (const { entry, text } of index) {
-      const show = matchesFeedFilter(entry.dataset.feedType ?? '', state, !!entry.dataset.associatedWork)
-        && words.every(word => text.includes(word));
+    const matches = index.filter(({ text }) => words.every(word => text.includes(word)));
+    const urls = new Set(matches.map(({ entry }) => entry.dataset.entryUrl));
+    const hits = new Set(matches.map(({ entry }) => entry));
+    for (const { entry } of index) {
+      // An excerpt can match even when its parent project doesn't. In that
+      // case expose the matching article directly in the combined view.
+      const owner = entry.dataset.associatedWork;
+      const grouped = !!owner && (!query || urls.has(owner));
+      const show = matchesFeedFilter(entry.dataset.feedType ?? '', state, grouped)
+        && hits.has(entry);
       entry.hidden = !show;
       if (show) visible += 1;
     }
