@@ -24,8 +24,7 @@
   --control-height-md: 2.75rem;
   --control-height-lg: 3.25rem;
   --control-radius: var(--radius-sm);
-  /* Buttons are pills; fields keep the square corner of --control-radius. */
-  --button-radius: var(--radius-full);
+  --button-radius: var(--radius-lg);
   --control-ring: 2px solid var(--color-focus-ring);
   --control-transition:
     background-color var(--motion-duration-interaction) var(--easing-expressive),
@@ -357,3 +356,19 @@ textarea.input { line-height: 1.5; min-block-size: calc(var(--control-height-md)
   .btn:active,
   .chip:active { transform: none; }
 }
+
+.project-switch {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: var(--spacing-4) 0;
+}
+.project-switch:hover, .project-switch[aria-expanded="true"] { color: var(--color-action); }
+.project-switch[aria-expanded="true"] { cursor: default; }

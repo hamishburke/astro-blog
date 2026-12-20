@@ -14,12 +14,10 @@ import { initRecommendForm } from './recommendForm';
 import { initNavigation } from './navigation';
 import { initTheme } from './theme';
 import { initFeedFilter } from './feedFilter';
-import { initWheelScroll } from './wheelScroll';
 
 export function initShell(): void {
   initTheme();
   initNavigation();
-  initWheelScroll();
   initCodeCopy();
   initRecommendForm();
   initContactForms();

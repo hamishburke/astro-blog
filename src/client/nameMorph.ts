@@ -67,8 +67,7 @@ export async function initNameMorph(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) finish();
   }, { signal: controller.signal });
-  if (motion.matches || document.hidden || window.scrollY > 0 || location.hash ||
-      heading.closest<HTMLElement>('[data-hero-reveal]')?.dataset.reveal === 'revealed') {
+  if (motion.matches || document.hidden || window.scrollY > 0 || location.hash) {
     finish();
     return;
   }

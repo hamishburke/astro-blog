@@ -117,35 +117,14 @@ or reasons.
 
 ## Page widths
 
-The default shell remains 70rem. Visual pages can opt into `Base`’s `fluid`
-shell, capped at 110rem with responsive side gutters; its header and footer
-share that width. The homepage uses one case study per row. Below 64rem the
-cover and description stack; above it they share a 2:1 row. Writing and reading
-remain between the same stories, and prose has its own line-length limits.
-The homepage opening fills the first small viewport below the sticky header,
-with vertically centred content. Its minimum height allows short screens and
-enlarged text to grow naturally rather than clipping the introduction.
-With JavaScript enabled, the opening starts with the HB mark centred.
-`src/client/nameMorph.ts` separates and straightens its two pieces before
-reshaping them into the initials. The other letters follow individually authored
-pen routes from `src/site/nameMotion.ts`, then hand over to regular Geist HTML
-type after 2.65 seconds. `src/site/namePaths.ts` contains outlines extracted from
-the bundled font. Input or resizing completes the motion immediately. The
-interruption listeners are installed before fonts finish loading; restored
-scroll positions, fragment links and an already revealed introduction skip
-the logo sequence. Hiding or leaving the page completes both opening states
-so returning cannot resume a partial mark. Changes to reduced motion reveal
-the introduction immediately; resizing cancels any active name relocation.
-The first click, key press, tap or scroll reveals the introduction once;
-`src/client/heroReveal.ts` animates the name between its two positions. A first
-downward wheel gesture at the top holds scrolling once for 400ms while the
-name and introduction settle. Held deltas are discarded, never replayed. The
-capture listener runs before the shell's wheel smoother and is removed on
-release. Keyboard, touch, reversing direction, modified gestures, nested scroll
-regions, resize and reduced motion bypass or interrupt the hold. Returning to
-the top or restoring a scrolled page cannot trigger another hold.
-Small screens keep the stacked layout. Reduced motion
-reveals immediately, and without JavaScript the complete introduction is shown.
+Both shells cap content at 75rem. Home uses a two-column gallery from 60rem,
+with an inline accordion below that. The City opens first if selected. The
+ranked set stays intact. Writing and reading follow it, in metadata order.
+Without script every linked story and summary remains available. gallery.ts
+enhances headings into buttons, keeps one preview open and initialises media.
+The HB pen animation (nameMorph.ts, namePaths.ts and nameMotion.ts) only
+affects the name. Input, resize, hidden pages, fragment navigation, restored
+scroll and reduced motion skip or finish it. Intro and work are immediate.
 
 ## Invariants
 
@@ -266,13 +245,7 @@ If the header grows, change that token with it.
 - **The page is an ordinary scrolling document.** A WebGL page-fold effect once
   owned the scroll container and forced capture-phase listeners; it was removed
   on 2026-08-18. Bind scroll handlers to `window`.
-  `src/client/wheelScroll.ts`, initialised through the shell, eases coarse
-  vertical wheel steps over 140ms using the native window scroll position.
-  Small or fractional pixel deltas and horizontal gestures remain native;
-  device detection is a conservative heuristic. Touch, keyboard, modified
-  wheel events, nested scroll regions and reduced motion bypass smoothing.
-  Other input or an external scroll-position change cancels pending motion.
-  Hiding the tab also cancels pending movement before it can resume on return.
+  Scrolling is native across all input devices.
 - **`src/content/images.ts` derives its image builder from the asset URL**, not
   from the Sanity client, because the client imports `astro:env/server` and the
   test runner cannot resolve that. A Sanity asset URL carries its project and
@@ -327,8 +300,7 @@ If the header grows, change that token with it.
   between loads paints nothing, and over the page canvas that reads as a white
   flash while scrolling, so the poster is rendered as a real `<img>` in the
   frame and the clip is layered over it: the still sets the frame's height and
-  is what shows whenever the clip has no frame to paint. The clip preloads
-  metadata so its first play does not start from nothing.
+  is what shows whenever the clip has no frame to paint. Clips load on demand.
 - **`pdfjs-dist` comes from npm** and fetches report PDFs straight from the
   Sanity CDN, which sends CORS headers for this origin. Its worker is imported
   with `?url`, so it is a hashed asset under `/_astro` and satisfies

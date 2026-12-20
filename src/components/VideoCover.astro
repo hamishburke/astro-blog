@@ -26,9 +26,10 @@ interface Props {
   height?: number;
   /** Home page treatment: no border, rounded, and lifted off the page. Mirrors WorkCover. */
   elevated?: boolean;
+  priority?: boolean;
 }
 
-const { src, poster, alt, width = 1280, height = 720, elevated = false } = Astro.props;
+const { src, poster, alt, width = 1280, height = 720, priority = false, elevated = false } = Astro.props;
 
 const still = await getImage({ src: poster, width, format: 'webp', quality: 80 });
 ---
@@ -43,7 +44,7 @@ const still = await getImage({ src: poster, width, format: 'webp', quality: 80 }
     width={width}
     height={height}
     alt=""
-    loading="lazy"
+    loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined}
     decoding="async"
   />
   <video

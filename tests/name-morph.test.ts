@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initNameMorph } from '../src/client/nameMorph';
 
-async function withPendingFonts(options: { scrollY?: number; hash?: string; reduced?: boolean; revealed?: boolean } = {},
+async function withPendingFonts(options: { scrollY?: number; hash?: string; reduced?: boolean } = {},
   run: (f: {
     heading: { dataset: { morph: string } };
     inputs: EventTarget;
@@ -15,7 +15,6 @@ async function withPendingFonts(options: { scrollY?: number; hash?: string; redu
   const heading = {
     dataset: { morph: 'pending' },
     querySelector: () => ({}),
-    closest: () => ({ dataset: { reveal: options.revealed ? 'revealed' : 'pending' } }),
   };
   const timers = new Map<number, () => void>();
   const motion = Object.assign(new EventTarget(), { matches: options.reduced ?? false });
@@ -62,8 +61,8 @@ test('scrolling, clicking, typing and resizing during font loading complete the 
   }
 });
 
-test('restored scrolling, fragment navigation and an already revealed hero skip the logo animation', async () => {
-  for (const options of [{ scrollY: 600 }, { hash: '#main' }, { revealed: true }, { reduced: true }]) {
+test('restored scrolling, fragment navigation and reduced motion skip the logo animation', async () => {
+  for (const options of [{ scrollY: 600 }, { hash: '#main' }, { reduced: true }]) {
     await withPendingFonts(options, ({ heading }) => assert.equal(heading.dataset.morph, 'complete'));
   }
 });
