@@ -95,7 +95,6 @@ export function buildMetadata(input: MetadataInput): Metadata {
     description: SITE_DESCRIPTION,
     url: absoluteUrl('/about'),
     mainEntityOfPage: ref(`${absoluteUrl('/about')}#webpage`),
-    jobTitle: 'Software developer',
     sameAs: Object.values(SOCIAL_PROFILES),
     ...(input.profileImage ? { image: absoluteUrl(input.profileImage) } : {}),
   });

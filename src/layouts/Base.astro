@@ -5,7 +5,7 @@ import headshot from '../assets/images/headshot.jpg';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { THEME_BOOT } from '../client/themeBoot';
-import { SITE_NAME, TWITTER_HANDLE, publicPathFromAstro } from '../site/config';
+import { SITE_NAME, publicPathFromAstro } from '../site/config';
 import { buildMetadata, serializeJsonLd, type MetadataInput } from '../site/seo';
 import { resolveThemeColors } from '../site/themeColors';
 import tokensCss from '../styles/tokens.css?raw';
@@ -82,8 +82,6 @@ Astro.csp.insertScriptHash(`sha256-${createHash('sha256').update(THEME_BOOT).dig
     <meta property="og:locale" content="en_NZ" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content={TWITTER_HANDLE} />
-    <meta name="twitter:creator" content={TWITTER_HANDLE} />
     <meta name="twitter:title" content={meta.fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={meta.ogImage} />

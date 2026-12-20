@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import Button from '../components/Button.astro';
-import PageHeader from '../components/PageHeader.astro';
 import { getCvPage } from '../content/queries';
 
 const copy = await getCvPage();
@@ -10,17 +9,26 @@ const { hero, academic } = copy;
 
 <Base
   pageType="AboutPage"
-  title={copy.seo.title}
-  description={copy.seo.description}
-  breadcrumbs={[{ name: 'CV', path: '/cv' }]}
+  title={academic.heading}
+  description={academic.body}
+  breadcrumbs={[{ name: academic.heading, path: '/cv' }]}
 >
   <article class="cv">
-    <PageHeader
-      headline={hero.headlineLines}
-      intro={hero.intro}
-      measure="wide"
-      introFlush
-    >
+    <header>
+      <p class="cv__eyebrow">{academic.eyebrow}</p>
+      <h1>{academic.heading}</h1>
+      <p class="description">{academic.body}</p>
+      <div class="cv__actions">
+        <Button href={academic.downloadCta.href} external={academic.downloadCta.external} variant="secondary">
+          {academic.downloadCta.label}
+        </Button>
+        <Button href={academic.requestCta.href} external={academic.requestCta.external} variant="ghost">{academic.requestCta.label}</Button>
+      </div>
+    </header>
+    <div class="current">
+      <dl>
+        {copy.facts.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+      </dl>
       <div class="cv__actions">
         {hero.actions.map((action, index) => (
           <Button
@@ -33,42 +41,20 @@ const { hero, academic } = copy;
           </Button>
         ))}
       </div>
-    </PageHeader>
-
-    <section class="cv__facts">
-      {copy.facts.map((fact) => <div><span>{fact.label}</span><strong>{fact.value}</strong></div>)}
-    </section>
-
-    <section class="cv__academic" aria-labelledby="academic-cv-heading">
-      <div>
-        <p class="cv__eyebrow">{academic.eyebrow}</p>
-        <h2 id="academic-cv-heading">{academic.heading}</h2>
-      </div>
-      <div>
-        <p>{academic.body}</p>
-        <div class="cv__actions">
-          <Button href={academic.downloadCta.href} external={academic.downloadCta.external} variant="secondary">
-            {academic.downloadCta.label}
-          </Button>
-          <Button href={academic.requestCta.href} variant="ghost">{academic.requestCta.label}</Button>
-        </div>
-      </div>
-    </section>
+    </div>
   </article>
 </Base>
 
 <style>
-  .cv__eyebrow { color: var(--color-action); font-size: var(--type-label); font-weight: var(--font-weight-bold); letter-spacing: var(--letter-spacing-wide); margin: 0 0 var(--spacing-5); }
-  .cv__actions { align-items: center; display: flex; flex-wrap: wrap; gap: var(--spacing-3) var(--spacing-5); margin-top: var(--spacing-8); }
-  .cv__facts { border-top: 1px solid var(--color-stroke-subtle); }
-  .cv__facts > div { border-bottom: 1px solid var(--color-stroke-subtle); display: grid; gap: var(--spacing-3); padding-block: clamp(1.4rem, 4vw, 2.5rem); }
-  .cv__facts span { color: var(--color-action); font-size: var(--type-label); font-weight: var(--font-weight-bold); letter-spacing: var(--letter-spacing-wide); }
-  .cv__facts strong { font-size: var(--type-lead); font-weight: var(--font-weight-semibold); }
-  .cv__academic { display: grid; gap: var(--spacing-8); margin-block: clamp(5rem, 12vw, 10rem); }
-  .cv__academic h2 { font-size: var(--type-heading-2); letter-spacing: var(--tracking-heading); margin: 0; }
-  .cv__academic div > p:not(.cv__eyebrow) { color: var(--color-text-secondary); font-size: var(--type-body); line-height: 1.7; max-width: 42rem; }
-  @media (min-width: 48rem) {
-    .cv__facts > div { grid-template-columns: minmax(9rem, .4fr) minmax(0, 1.6fr); }
-    .cv__academic { grid-template-columns: minmax(12rem, .6fr) minmax(0, 1.4fr); }
+  .cv { display: grid; gap: var(--spacing-12); padding-block: var(--hero-top-space); }
+  .cv__eyebrow { margin: 0 0 var(--spacing-4); color: var(--color-action); }
+  .description { font-size: var(--type-lead); max-width: 38ch; }
+  .cv__actions { display: flex; flex-wrap: wrap; gap: var(--spacing-4); margin-top: var(--spacing-8); }
+  dl { margin: 0; border-top: 1px solid; }
+  dl div { padding-block: var(--spacing-5); border-bottom: 1px solid var(--color-stroke-subtle); }
+  dt { font-size: var(--type-label); color: var(--color-text-secondary); }
+  dd { margin: var(--spacing-1) 0 0; font-weight: 500; }
+  @media (min-width: 60rem) {
+    .cv { grid-template-columns: 1fr 1fr; }
   }
 </style>

@@ -97,6 +97,22 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
     </blockquote>
   </header>
 
+  <nav class="shelf" aria-label={copy.headline}>
+    {grouped.map(group => (
+      <div>
+        <a class="shelf__heading" href={`#reading-${group.status}`}>{group.heading}</a>
+        <div class="shelf__covers">
+          {group.cards.flatMap(card => card.books).map(book => (
+            <a href={`#book-${book._id}`} aria-label={book.title} title={book.title}>
+              {book.coverImage ? (
+                <SanityImage image={book.coverImage} alt="" widths={[80, 160, 240]} sizes="(min-width: 48rem) 4rem, 3rem" aspect={2 / 3} loading="eager" />
+              ) : <span>{book.title}</span>}
+            </a>
+          ))}
+        </div>
+      </div>
+    ))}
+  </nav>
   {nothingReading && (
     <section class="reading__group reading__group--reading" aria-labelledby="reading-reading">
       <h2 id="reading-reading">{copy.groups.reading}</h2>
@@ -133,7 +149,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
               </div>
               <div class="reading__text">
                 {card.books.map((item) => (
-                  <div class="reading__book">
+                  <div class="reading__book" id={`book-${item._id}`}>
                     <h3>
                       {item.link ? (
                         <a href={item.link} target="_blank" aria-describedby={NEW_TAB_NOTE_ID} rel="noopener noreferrer">
@@ -185,194 +201,55 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
 </Base>
 
 <style>
-  /* One surface treatment on this page: hairlines between groups and entries,
-     and the inset panel for the two things a visitor acts on or should see
-     first (the book in hand, and the recommendation form). No shadows. */
   .reading__hero {
     display: grid;
-    gap: var(--spacing-12);
-    align-items: end;
-    padding-block: var(--hero-top-space) var(--spacing-16);
-    grid-template-columns: minmax(0, 1fr) 26.25rem;
-  }
-
-  .reading__hero h1 {
-    font-size: var(--type-heading-1);
-    letter-spacing: var(--tracking-display);
-    line-height: 1;
-    margin: 0;
-  }
-
-  .reading__quote {
-    border-left: 2px solid var(--color-action);
-    color: var(--color-text-secondary);
-    margin: 0;
-    padding-left: var(--spacing-7);
-  }
-
-  .reading__quote p {
-    font-size: var(--type-lead);
-    letter-spacing: var(--tracking-heading);
-    line-height: 1.3;
-    margin: 0;
-  }
-
-  .reading__quote footer {
-    font-size: var(--type-body-small);
-    margin-top: var(--spacing-4);
-  }
-
-  .reading__group {
-    border-top: 1px solid var(--color-stroke-strong);
-    padding-block: var(--spacing-12);
-  }
-
-  .reading__group h2 {
-    font-size: var(--type-heading-3);
-    letter-spacing: var(--tracking-heading);
-    line-height: 1.1;
-    margin: 0 0 var(--spacing-8);
-  }
-
-  .reading__group ul {
-    display: grid;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .reading__item {
-    align-items: start;
-    display: grid;
     gap: var(--spacing-6);
-    grid-template-columns: 7rem minmax(0, 1fr);
-    min-width: 0;
+    align-items: center;
+    padding-block: var(--hero-top-space) var(--hero-bottom-space);
   }
-
-  .reading__covers {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-4);
-  }
-
-  .reading__covers :global(img),
-  .reading__cover-placeholder {
+  h1, h2, h3, p, blockquote, ul { margin: 0; }
+  blockquote { color: var(--color-text-secondary); max-width: 34rem; }
+  blockquote p { font-size: var(--type-lead); line-height: 1.35; }
+  blockquote footer { font-size: var(--type-label); margin-top: var(--spacing-2); }
+  .shelf, .shelf__covers { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+  .shelf { border-top: 1px solid; padding-block: var(--spacing-5) var(--spacing-8); gap: var(--spacing-6) var(--spacing-8); }
+  .shelf > div { min-width: 0; }
+  .shelf__heading { display: inline-block; padding-block: var(--spacing-2); text-decoration: none; }
+  .shelf__heading:hover { text-decoration: underline; }
+  .shelf__covers a {
+    width: clamp(2.75rem, 4.6vw, 4rem);
     aspect-ratio: 2 / 3;
+    background: var(--color-bg-inset);
+    overflow: hidden;
+    font-size: var(--type-label);
+    overflow-wrap: anywhere;
     border: 1px solid var(--color-stroke-subtle);
-    display: block;
-    height: auto;
-    object-fit: cover;
-    width: 100%;
   }
-
-  .reading__cover-placeholder {
-    background: var(--color-bg-inset);
+  .shelf__covers a:hover { outline: 2px solid var(--color-action); }
+  .shelf__covers :global(img), .reading__covers :global(img) { display: block; width: 100%; height: auto; }
+  .reading__group, .recommend { border-top: 1px solid var(--color-stroke-strong); padding-block: var(--spacing-8); }
+  .reading__group { display: grid; gap: var(--spacing-6); }
+  h2, .recommend__lead { font-size: var(--type-heading-3); font-weight: 550; }
+  ul { padding: 0; list-style: none; }
+  .reading__item { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--spacing-5); }
+  .reading__item + .reading__item { margin-top: var(--spacing-8); padding-top: var(--spacing-8); border-top: 1px solid var(--color-stroke-subtle); }
+  .reading__covers { display: grid; align-content: start; gap: var(--spacing-4); }
+  .reading__cover-placeholder { aspect-ratio: 2 / 3; background: var(--color-bg-inset); }
+  .reading__book + .reading__book { margin-top: var(--spacing-5); }
+  .reading__book:target { border-left: 3px solid var(--color-action); padding-left: var(--spacing-3); }
+  h3 { font-size: var(--type-lead); line-height: 1.25; }
+  h3 a { color: inherit; }
+  h3 a:hover { color: var(--color-action); }
+  .reading__book p { color: var(--color-text-secondary); margin-top: var(--spacing-2); }
+  .reading__note { grid-column: 1 / -1; max-width: var(--reading-width); }
+  .recommend { max-width: 48rem; }
+  @media (min-width: 48rem) {
+    .reading__hero { grid-template-columns: 1fr 1fr; }
+    .reading__group { grid-template-columns: minmax(9rem, 1fr) minmax(0, 4fr); }
+    .reading__item { grid-template-columns: 7rem minmax(0, 1fr); gap: var(--spacing-4) var(--spacing-8); grid-template-rows: auto 1fr; }
+    .reading__covers { grid-row: span 2; }
+    .reading__note { grid-column: 2; }
   }
-
-  .reading__book + .reading__book {
-    margin-top: var(--spacing-6);
-  }
-
-  .reading__book h3 {
-    font-size: var(--type-lead);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: var(--tracking-heading);
-    line-height: 1.2;
-    margin: 0;
-  }
-
-  .reading__book h3 a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .reading__book h3 a:hover {
-    color: var(--color-action);
-  }
-
-  .reading__book p {
-    color: var(--color-text-secondary);
-    font-size: var(--type-body-small);
-    line-height: 1.4;
-    margin: var(--spacing-2) 0 0;
-  }
-
-  .reading__note {
-    font-size: var(--type-body);
-    line-height: 1.65;
-    grid-column: 1 / -1;
-    margin: 0;
-  }
-
-  .reading__group--reading,
-  .recommend {
-    background: var(--color-bg-inset);
-    border-top: 0;
-    padding: var(--spacing-12);
-  }
-
-  .reading__group--reading ul {
-    gap: var(--spacing-12);
-  }
-
-  .reading__group--reading .reading__item {
-    grid-template-columns: 12rem minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    gap: var(--spacing-5) var(--spacing-12);
-  }
-
-  .reading__group--reading .reading__covers {
-    grid-row: span 2;
-  }
-
-  .reading__group--reading .reading__book h3 {
-    font-size: var(--type-heading-3);
-  }
-
-  .reading__group--reading .reading__book p {
-    font-size: var(--type-body);
-  }
-
-  .reading__group--reading .reading__note {
-    grid-column: 2;
-    font-size: var(--type-body);
-    line-height: 1.6;
-  }
-
-  .reading__empty {
-    font-size: var(--type-lead);
-    line-height: 1.4;
-    margin: 0;
-  }
-
-  .reading__group--reading + .reading__group {
-    margin-top: var(--spacing-12);
-  }
-
-  .reading__group--to-read ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--spacing-12);
-  }
-
-  .reading__group--to-read .reading__item,
-  .reading__group--read .reading__item {
-    border-top: 1px solid var(--color-stroke-subtle);
-    padding-block: var(--spacing-8);
-  }
-
-  .reading__group--read .reading__item {
-    grid-template-columns: 7rem 15rem minmax(0, 1fr);
-    gap: var(--spacing-10);
-  }
-
-  .reading__group--read .reading__note {
-    grid-column: 3;
-  }
-
-  .recommend {
-    margin-bottom: var(--spacing-16);
-  }
-
   .recommend__lead {
     display: block;
     font-size: var(--type-heading-3);
@@ -426,61 +303,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
     font-size: var(--type-body);
   }
 
-  @media (max-width: 60rem) {
-    .reading__hero {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .reading__group--to-read ul {
-      grid-template-columns: 1fr;
-    }
-
-    .reading__group--read .reading__item {
-      grid-template-columns: 7rem minmax(0, 1fr);
-      gap: var(--spacing-6);
-    }
-
-    .reading__group--read .reading__note {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @media (max-width: 48rem) {
-    .reading__hero {
-      grid-template-columns: 1fr;
-      gap: var(--spacing-8);
-      padding-block: var(--spacing-12);
-    }
-
-    .reading__group {
-      padding-block: var(--spacing-10);
-    }
-
-    .reading__group--reading,
-    .recommend {
-      padding: var(--spacing-6);
-    }
-
-    .reading__group--reading .reading__item {
-      grid-template-columns: 7rem minmax(0, 1fr);
-      gap: var(--spacing-6);
-    }
-
-    .reading__group--reading .reading__covers {
-      grid-row: auto;
-    }
-
-    .reading__group--reading .reading__note {
-      grid-column: 1 / -1;
-    }
-  }
-
   @media (max-width: 30rem) {
-    .reading__group--to-read .reading__item {
-      grid-template-columns: 5rem minmax(0, 1fr);
-      gap: var(--spacing-5);
-    }
-
     .recommend__row {
       flex-direction: column;
     }
