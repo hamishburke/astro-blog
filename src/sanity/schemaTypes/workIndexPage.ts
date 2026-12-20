@@ -23,7 +23,7 @@ export const workIndexPage = defineType({
           ['navigationLabel', 'Navigation label'], ['typeFilterLabel', 'View filter label'],
           ['allLabel', 'All label'], ['workLabel', 'Work label'], ['writingLabel', 'Writing label'],
           ['tagFilterLabel', 'Tag filter label'], ['resetLabel', 'Reset filters label'],
-          ['resultsLabel', 'Result count noun'],
+          ['resultsLabel', 'Result count noun'], ['searchLabel', 'Search field label'],
         ].map(([name, title]) => defineField({ name: name!, title: title!, type: 'string', validation: (r) => r.max(60) })),
         defineField({ name: 'emptyMessage', title: 'Empty state message', type: 'text', rows: 2, validation: (r) => r.max(160) }),
       ],

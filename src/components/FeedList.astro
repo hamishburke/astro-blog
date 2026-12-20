@@ -7,7 +7,7 @@ import { formatFullDate } from '../content/writing';
 import type { FeedIndexCopy } from '../content/types';
 
 interface Props { entries: FeedEntry[]; copy: FeedIndexCopy; id?: string; mode?: 'flat' | 'chronological'; defaultType?: FeedView }
-const { entries, copy, id, mode = 'chronological', defaultType = 'all' } = Astro.props;
+const { entries, id, mode = 'chronological', defaultType = 'all' } = Astro.props;
 const List = mode === 'flat' ? 'ol' : 'ul';
 const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(entries);
 ---
@@ -25,12 +25,16 @@ const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(ent
             hidden={!matchesFeedFilter(entry.type, defaultType, !!row.associatedWork)}>
             {entry.type === 'work' ? (
               <>
-                <time class="feed-date" datetime={entry.publishedAt}>{formatFullDate(entry.publishedAt)}</time>
-                <WorkCard story={entry.story} tags={entry.tags} linkedWriting={row.linkedWriting} />
+                <WorkCard story={entry.story} tags={entry.tags} linkedWriting={row.linkedWriting}>
+                  <time class="feed-date" datetime={entry.publishedAt}>
+                    <span>{formatFullDate(entry.publishedAt)}</span>
+                    <span aria-hidden="true">{entry.publishedAt.slice(0, 4)}</span>
+                  </time>
+                </WorkCard>
               </>
             ) : (
               <EntryList entries={[{ ...entry.writing, tags: entry.tags, displayDate: formatFullDate(entry.publishedAt) }]}
-                typeLabel={copy.writingLabel} headingLevel="h3" showTags />
+                headingLevel="h3" showTags />
             )}
           </li>
         ); })}
@@ -40,7 +44,7 @@ const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(ent
 </div>
 
 <style>
-  .feed-year { margin-block: var(--spacing-8) var(--spacing-16); }
+  .feed-year { margin-block: 0 var(--spacing-16); }
   .feed-year__heading {
     font-family: var(--font-body);
     font-size: var(--type-heading-2);
@@ -51,12 +55,17 @@ const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(ent
     padding-block: var(--spacing-6);
   }
   @media (min-width: 48rem) {
-    .feed-year { margin-block-start: var(--spacing-12); }
+
     .feed-year__heading { padding-block-end: var(--spacing-10); }
   }
   .feed-year__entries { list-style: none; margin: 0; padding: 0; }
   .feed-date { color: var(--color-text-secondary); font-size: var(--type-body-small); }
-  .feed-entry + .feed-entry { margin-top: var(--spacing-6); }
+  .feed-date span:last-child { display: none; }
+  @media (max-width: 47.999rem) {
+    .feed-date span:first-child { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+    .feed-date span:last-child { display: inline; }
+  }
+  .feed-entry { border-top: 1px solid var(--color-stroke-subtle); }
   .feed-entry :global(.work-card),
   .feed-entry :global(.writing-list),
   .feed-entry :global(.writing-list__item) { border: 0; }

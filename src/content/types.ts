@@ -218,6 +218,7 @@ export interface FeedIndexCopy {
   emptyMessage: string;
   resetLabel: string;
   resultsLabel: string;
+  searchLabel: string;
 }
 
 export interface ReadingPage {

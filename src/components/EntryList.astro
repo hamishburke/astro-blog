@@ -6,12 +6,11 @@ import EntryTags from './EntryTags.astro';
 
 interface Props {
   entries: WritingEntry[];
-  typeLabel?: string;
   headingLevel?: 'h2' | 'h3';
   showTags?: boolean;
 }
 
-const { entries, typeLabel, headingLevel = 'h2', showTags = false } = Astro.props;
+const { entries, headingLevel = 'h2', showTags = false } = Astro.props;
 const Title = headingLevel;
 const { entryLabels } = await getSiteSettings();
 ---
@@ -23,7 +22,6 @@ const { entryLabels } = await getSiteSettings();
         <a href={entry.href}>
           <span class="writing-list__meta">
             <time class="writing-list__date" datetime={entry.publishedAt}>{entry.displayDate}</time>
-            {typeLabel && <span class="writing-list__type">{typeLabel}</span>}
             {entry.type === 'report' && <span class="writing-list__type">{entryLabels.reportLabel}</span>}
           </span>
           <div class="writing-list__body">
@@ -54,7 +52,7 @@ const { entryLabels } = await getSiteSettings();
     color: var(--color-text-primary);
     display: grid;
     gap: var(--spacing-2) var(--spacing-8);
-    padding-block: clamp(1.5rem, 3.5vw, 2.5rem);
+    padding-block: var(--spacing-6);
     text-decoration: none;
   }
 
@@ -81,7 +79,7 @@ const { entryLabels } = await getSiteSettings();
     font-size: var(--type-label);
     letter-spacing: var(--letter-spacing-wide);
     padding: 0.1rem 0.4rem;
-    text-transform: uppercase;
+
   }
 
   .writing-list__title {
@@ -89,14 +87,14 @@ const { entryLabels } = await getSiteSettings();
     font-size: var(--type-heading-3);
     letter-spacing: var(--tracking-heading);
     line-height: 1.2;
-    font-weight: var(--font-weight-bold);
+    font-weight: 550;
     margin: 0;
   }
 
   .writing-list__excerpt {
     color: var(--color-text-secondary);
     display: block;
-    font-size: var(--type-body-small);
+    font-size: var(--type-body);
     line-height: 1.6;
     margin-top: var(--spacing-2);
     max-width: 54rem;
@@ -104,7 +102,7 @@ const { entryLabels } = await getSiteSettings();
 
   @media (min-width: 48rem) {
     .writing-list__item a {
-      grid-template-columns: 12rem minmax(0, 1fr);
+      grid-template-columns: 10rem minmax(0, 1fr);
     }
   }
 </style>

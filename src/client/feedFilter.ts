@@ -27,7 +27,15 @@ export function initFeedFilter(): void {
   const entries = [...feed.querySelectorAll<HTMLElement>('[data-feed-entry]')];
   const years = [...feed.querySelectorAll<HTMLElement>('[data-feed-year]')];
   const empty = feed.querySelector<HTMLElement>('[data-feed-empty]');
-  const startHere = feed.querySelector<HTMLElement>('[data-start-here]');
+  const search = feed.querySelector<HTMLInputElement>('[data-search]');
+  const count = feed.querySelector<HTMLOutputElement>('[data-count]');
+  const index = entries.map(entry => ({
+    entry, text: entry.textContent?.toLowerCase().replace(/\s+/g, ' ') ?? '',
+  }));
+  const readSearch = () => {
+    if (search) search.value = new URL(window.location.href).searchParams.get('q') ?? '';
+  };
+  readSearch();
   const defaultType = feed.dataset.defaultType === 'writing' ? 'writing' : 'all';
   const readState = (): FeedView => {
     const url = new URL(window.location.href);
@@ -40,8 +48,11 @@ export function initFeedFilter(): void {
       view.setAttribute('aria-pressed', String(view.dataset.feedView === state));
     }
     let visible = 0;
-    for (const entry of entries) {
-      const show = matchesFeedFilter(entry.dataset.feedType ?? '', state, !!entry.dataset.associatedWork);
+    const query = search?.value.trim() ?? '';
+    const words = query.toLowerCase().split(/\s+/);
+    for (const { entry, text } of index) {
+      const show = matchesFeedFilter(entry.dataset.feedType ?? '', state, !!entry.dataset.associatedWork)
+        && words.every(word => text.includes(word));
       entry.hidden = !show;
       if (show) visible += 1;
     }
@@ -49,11 +60,12 @@ export function initFeedFilter(): void {
       year.hidden = !year.querySelector('[data-feed-entry]:not([hidden])');
     }
     if (empty) empty.hidden = visible > 0;
-    // The pinned band introduces the whole index, so it goes once a view is chosen.
-    if (startHere) startHere.hidden = state !== 'all';
+    if (count) count.value = String(visible);
     const current = new URL(window.location.href);
     // Keep the local writing fallback consistent with its Netlify redirect.
     current.pathname = '/work';
+    if (query) current.searchParams.set('q', query);
+    else current.searchParams.delete('q');
     const next = feedFilterUrl(current, state);
     if (push) history.pushState(null, '', next);
     else history.replaceState(null, '', next);
@@ -66,7 +78,9 @@ export function initFeedFilter(): void {
     state = type;
     apply(true);
   });
+  search?.addEventListener('input', () => apply(false));
   window.addEventListener('popstate', () => {
+    readSearch();
     state = readState();
     apply(false);
   });

@@ -372,3 +372,21 @@ textarea.input { line-height: 1.5; min-block-size: calc(var(--control-height-md)
 }
 .project-switch:hover, .project-switch[aria-expanded="true"] { color: var(--color-action); }
 .project-switch[aria-expanded="true"] { cursor: default; }
+
+.index-view {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font: inherit;
+  min-height: var(--control-height-md);
+  padding: 0;
+}
+.index-view:hover, .index-view[aria-pressed="true"] { color: var(--color-action); }
+.index-view[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
+.input.archive-search { max-width: 20rem; margin-inline-start: auto; }
+@media (max-width: 42rem) {
+  .input.archive-search { order: 1; max-width: none; width: 100%; }
+  .index-view ~ output { margin-inline-start: auto; }
+}

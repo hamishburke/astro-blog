@@ -104,12 +104,16 @@ rows ship hidden in All HTML and become full rows in Writing. The writing
 fallback ships writing rows visible and projects hidden without JavaScript.
 Associations use only supplied entries, so absent parents leave writing independent.
 Chronological tag archives and raw chronological/RSS helpers remain ungrouped.
-Collection metadata excludes rows hidden in the default view. Filters only hide entries.
+Collection metadata excludes rows hidden in the default view. The enhanced index filters the same static rows by type and by all
+space-separated terms in the local search field. The URL keeps the search in
+`q`, replacing the current entry on typing and pushing history on view changes.
+The optional Studio label is `workIndexPage.combined.searchLabel`. No search
+request is sent. Topic archives remain chronological.
 
 The homepage selects up to five assessed work stories scoring at least 70,
 including older work. Only when none qualify does it validate and use curated
 featured slugs. The writing insert ranks independent writing, excluding artifacts
-of selected stories, with the existing curated entry/blurb as its empty fallback.
+of selected stories, and is omitted if none qualify.
 The selected title, href, excerpt and type drive both the insert and metadata.
 The work index has no manually pinned band or calculator spotlight.
 Studio offers an additional highest-value ordering. No visitor UI displays scores

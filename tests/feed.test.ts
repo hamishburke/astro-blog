@@ -168,7 +168,7 @@ test('flat rendering ships static visibility, nested links and default-view meta
 test('browser filters restore linked writing via URL, history and empty state', async () => {
   const { parse } = await import('node-html-parser');
   const { initFeedFilter } = await import('../src/client/feedFilter');
-  const document = parse('<div id="feed-index"><div data-feed-controls hidden></div><button data-feed-view="all"></button><button data-feed-view="writing"></button><button data-feed-view="work"></button><li data-feed-entry data-feed-type="work"></li><li data-feed-entry data-feed-type="writing" data-associated-work="/work/project" hidden></li><p data-feed-empty hidden></p></div>');
+  const document = parse('<div id="feed-index"><div data-feed-controls hidden><input data-search><output data-count></output></div><button data-feed-view="all"></button><button data-feed-view="writing"></button><button data-feed-view="work"></button><li data-feed-entry data-feed-type="work">City robots</li><li data-feed-entry data-feed-type="writing" data-associated-work="/work/project" hidden>Grid report</li><p data-feed-empty hidden></p></div>');
   const listeners = new Map<string, () => void>();
   document.getElementById('feed-index')!.setAttribute('data-default-type', 'writing');
   const location = { href: 'https://example.com/work?type=writing&tag=old#entries' };
@@ -196,6 +196,20 @@ test('browser filters restore linked writing via URL, history and empty state', 
     initFeedFilter();
     const visible = () => document.querySelectorAll('[data-feed-entry]:not([hidden])').map(node => node.getAttribute('data-feed-type'));
     assert.deepEqual(visible(), ['writing']);
+    const search = document.querySelector('[data-search]')! as unknown as HTMLInputElement;
+    search.value = 'REPORT grid';
+    listeners.get('undefinedinput')!();
+    assert.deepEqual(visible(), ['writing']);
+    assert.equal(new URL(location.href).searchParams.get('q'), 'REPORT grid');
+    search.value = 'city';
+    listeners.get('undefinedinput')!();
+    assert.deepEqual(visible(), []);
+    listeners.get('allclick')!();
+    assert.deepEqual(visible(), ['work']);
+    assert.equal(location.href, 'https://example.com/work?q=city#entries');
+    search.value = '';
+    listeners.get('undefinedinput')!();
+    listeners.get('writingclick')!();
     listeners.get('allclick')!();
     assert.deepEqual(visible(), ['work']);
     assert(calls.includes('pushState:/work#entries'));

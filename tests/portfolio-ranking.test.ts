@@ -121,7 +121,7 @@ test('home route omits writing and its metadata when all writing belongs to sele
       assert.equal(result.selectedWriting, undefined);
     }
   }
-  assert.match(home, /\{selectedWriting && index === Math\.min\(1, featured\.length - 1\) && \(\s*<section class="notes notes--writing"/);
+  assert.match(home, /\{selectedWriting && \(\s*<section>/);
   assert.doesNotMatch(home, /copy\.writingEntry|copy\.writingBlurb|artifactHref/);
 });
 
