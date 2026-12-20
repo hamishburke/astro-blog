@@ -241,7 +241,6 @@ details[open] > .btn--icon {
   user-select: none;
   white-space: nowrap;
 }
-/* Keep the visible control and its tap area together. */
 .chip:hover { border-color: var(--color-text-secondary); color: var(--color-text-primary); }
 .chip:active { transform: scale(0.97); }
 .chip:focus-visible { outline: var(--control-ring); outline-offset: 2px; }
@@ -383,4 +382,18 @@ textarea.input { line-height: 1.5; min-block-size: calc(var(--control-height-md)
 @media (max-width: 42rem) {
   .input.archive-search { order: 1; max-width: none; width: 100%; }
   .archive-search ~ output { margin-inline-start: auto; }
+}
+
+
+@media (min-width: 60rem) {
+  .project-switch { padding-block: var(--spacing-3); }
+}
+
+/* Longer labels must still fit a narrow screen at large text sizes. */
+.btn:not(.btn--icon) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  padding-block: var(--spacing-2);
 }

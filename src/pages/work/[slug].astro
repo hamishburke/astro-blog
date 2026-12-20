@@ -53,61 +53,59 @@ const { indexLabel } = await getFeedIndexCopy();
 >
   <article class="case-study">
     <div class="case-opening">
-    <header class="case-study__hero">
-      <a class="case-study__back case-study__back--top" href="/work">
-        <IconText icon="arrow-left" position="start">{indexLabel}</IconText>
-      </a>
-      <h1>{story.title}</h1>
-      <p class="case-study__summary"><IntroductionText text={story.introduction} link={story.introductionLink} /></p>
-      {
-        story.links.length > 0 && (
-          <div class="case-study__links">
-            {story.links.map((link, index) => (
-              <Button
-                href={link.href}
-                external={link.external}
-                variant={index === 0 ? 'primary' : 'secondary'}
-              >
-                {link.label}
-              </Button>
-            ))}
-          </div>
-        )
-      }
-      {
-      story.artifacts.length > 0 && (
-        <section class="case-artifacts" aria-labelledby="artifacts-heading">
-          <h2 id="artifacts-heading">{labels.artifactsHeading}</h2>
-          <ul>
-            {story.artifacts.map((artifact) => (
-              <li>
-                <a href={artifactHref(artifact._type, artifact.slug)}>{artifact.title}</a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
-    </header>
+      <header class="case-study__hero">
+        <a class="case-study__back case-study__back--top" href="/work">
+          <IconText icon="arrow-left" position="start">{indexLabel}</IconText>
+        </a>
+        <h1>{story.title}</h1>
+        <p class="case-study__summary"><IntroductionText text={story.introduction} link={story.introductionLink} /></p>
+        {
+          story.links.length > 0 && (
+            <div class="case-study__links">
+              {story.links.map((link, index) => (
+                <Button
+                  href={link.href}
+                  external={link.external}
+                  variant={index === 0 ? 'primary' : 'secondary'}
+                >
+                  {link.label}
+                </Button>
+              ))}
+            </div>
+          )
+        }
+        {
+          story.artifacts.length > 0 && (
+            <section class="case-artifacts" aria-labelledby="artifacts-heading">
+              <h2 id="artifacts-heading">{labels.artifactsHeading}</h2>
+              <ul>
+                {story.artifacts.map((artifact) => (
+                  <li>
+                    <a href={artifactHref(artifact._type, artifact.slug)}>{artifact.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </header>
 
-    <div class="case-study__cover">
-      <WorkCover cover={story.cover} priority sizes="(min-width: 80rem) 42rem, (min-width: 60rem) 52vw, 100vw" />
-    </div>
-
+      <div class="case-study__cover">
+        <WorkCover cover={story.cover} priority sizes="(min-width: 80rem) 42rem, (min-width: 60rem) 52vw, 100vw" />
+      </div>
     </div>
     <div class="story-layout">
       <div class="story-index">
         <p class="case-study__role">{story.role}</p>
         <SectionLinks html={narrative} title={story.title} />
       </div>
-    <div class="case-narrative">
-      <Fragment set:html={narrative} />
-      <section class="case-outcome">
-        <h2>{story.resultHeading ?? labels.outcomeHeading}</h2>
-        <p>{story.result}</p>
-      </section>
-    </div>
-
+      <div class="case-narrative">
+        <Fragment set:html={narrative} />
+        <section class="case-outcome">
+          <h2>{story.resultHeading ?? labels.outcomeHeading}</h2>
+          <p>{story.result}</p>
+        </section>
+      </div>
     </div>
 
     {story.evidence.map((item) => <Evidence item={item} />)}
@@ -210,9 +208,8 @@ const { indexLabel } = await getFeedIndexCopy();
   }
 
   .case-artifacts a {
-    font-size: var(--type-lead);
+    font-size: var(--type-body);
     letter-spacing: var(--tracking-heading);
-    text-decoration: none;
   }
 
   .case-study__back {
@@ -233,7 +230,6 @@ const { indexLabel } = await getFeedIndexCopy();
   .case-study__back--top:hover {
     color: var(--color-action);
   }
-  .case-artifacts a { font-size: var(--type-body); text-decoration: underline; }
   .case-narrative > :global(:first-child) { margin-top: 0; }
   @media (min-width: 60rem) {
     .case-opening {

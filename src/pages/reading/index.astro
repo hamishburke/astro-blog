@@ -114,7 +114,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
     ))}
   </nav>
   {nothingReading && (
-    <section class="reading__group reading__group--reading" aria-labelledby="reading-reading">
+    <section class="reading__group" aria-labelledby="reading-reading">
       <h2 id="reading-reading">{copy.groups.reading}</h2>
       <p class="reading__empty">
         {nothingReading.text} <a href="#recommend" data-recommend-focus>{nothingReading.linkLabel}</a>
@@ -124,7 +124,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
   {
     grouped.map((group) => (
       <section
-        class:list={["reading__group", `reading__group--${group.status === 'stopped' ? 'read' : group.status}`]}
+        class="reading__group"
         aria-labelledby={`reading-${group.status}`}
       >
         <h2 id={`reading-${group.status}`}>{group.heading}</h2>
@@ -235,6 +235,7 @@ const nothingReading = !grouped.some((group) => group.status === 'reading')
   .reading__item + .reading__item { margin-top: var(--spacing-8); padding-top: var(--spacing-8); border-top: 1px solid var(--color-stroke-subtle); }
   .reading__covers { display: grid; align-content: start; gap: var(--spacing-4); }
   .reading__cover-placeholder { aspect-ratio: 2 / 3; background: var(--color-bg-inset); }
+  .reading__book { overflow-wrap: anywhere; }
   .reading__book + .reading__book { margin-top: var(--spacing-5); }
   .reading__book:target { border-left: 3px solid var(--color-action); padding-left: var(--spacing-3); }
   h3 { font-size: var(--type-lead); line-height: 1.25; }

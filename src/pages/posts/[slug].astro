@@ -75,22 +75,19 @@ const { indexLabel } = await getFeedIndexCopy();
 
     <div class="story-layout">
       <div class="story-index"><SectionLinks html={html} title={post.title} /></div>
-    <div class="prose article__body">
-      {
-        segments.map((segment) => segment.type === 'component'
-          ? <PostEmbed name={segment.name} />
-          : <Fragment set:html={segment.html} />)
-      }
-    </div>
-
+      <div class="prose article__body">
+        {
+          segments.map((segment) => segment.type === 'component'
+            ? <PostEmbed name={segment.name} />
+            : <Fragment set:html={segment.html} />)
+        }
+      </div>
     </div>
     <RelatedList entries={related} />
   </article>
 </Base>
 
 <style>
-
-
   .article__cover {
     border: 1px solid var(--color-stroke-subtle);
     margin-top: var(--spacing-10);

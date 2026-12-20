@@ -22,33 +22,33 @@ const { hero } = copy;
   />
 
   <div class="contact">
-  <section class="contact__channels">
-    <ul>
-      {copy.channels.map((channel) => (
-        <li>
-          <a
-            href={channel.link.href}
-            target={channel.link.external ? '_blank' : undefined}
-            aria-describedby={channel.link.external ? NEW_TAB_NOTE_ID : undefined}
-            rel={channel.link.external ? 'noopener noreferrer' : undefined}
-            aria-label={channel.link.ariaLabel}
-          >
-            <span class="contact__label">{channel.label}</span>
-            <span class="contact__value">
-              {channel.link.label}
-              <Icon name={channel.link.external ? 'arrow-up-right' : 'arrow-right'} />
-            </span>
-            <span class="contact__note">{channel.note}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </section>
+    <section class="contact__channels">
+      <ul>
+        {copy.channels.map((channel) => (
+          <li>
+            <a
+              href={channel.link.href}
+              target={channel.link.external ? '_blank' : undefined}
+              aria-describedby={channel.link.external ? NEW_TAB_NOTE_ID : undefined}
+              rel={channel.link.external ? 'noopener noreferrer' : undefined}
+              aria-label={channel.link.ariaLabel}
+            >
+              <span class="contact__label">{channel.label}</span>
+              <span class="contact__value">
+                {channel.link.label}
+                <Icon name={channel.link.external ? 'arrow-up-right' : 'arrow-right'} />
+              </span>
+              <span class="contact__note">{channel.note}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-  <aside>
-  {contactBand.form && <div class="contact__form"><ContactForm copy={contactBand.form} /></div>}
-  <p class="contact__availability">{copy.availabilityNote}</p>
-  </aside>
+    <aside>
+      {contactBand.form && <div class="contact__form"><ContactForm copy={contactBand.form} /></div>}
+      <p class="contact__availability">{copy.availabilityNote}</p>
+    </aside>
   </div>
 </Base>
 

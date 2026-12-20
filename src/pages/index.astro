@@ -1,4 +1,5 @@
 ---
+import type { Cover, IntroductionLink } from '../content/types';
 import type { StructuredEntry } from '../site/seo';
 import Base from '../layouts/Base.astro';
 import Button from '../components/Button.astro';
@@ -34,9 +35,15 @@ const featured = selectHomeWork(stories, copy.featured, now)
   .sort((a, b) => Number(b.slug === 'the-city') - Number(a.slug === 'the-city'));
 const selectedWriting = selectHomeWriting(writing, featured, now);
 type SelectionItem = {
-  title: string; href: string; excerpt: string; link?: import('../content/types').IntroductionLink | null;
-  cover?: import('../content/types').Cover; teaser?: typeof TEASERS[string];
-  cta: string; date: string; type: StructuredEntry['type'];
+  title: string;
+  href: string;
+  excerpt: string;
+  link?: IntroductionLink | null;
+  cover?: Cover;
+  teaser?: typeof TEASERS[string];
+  cta: string;
+  date: string;
+  type: StructuredEntry['type'];
 };
 const selection: SelectionItem[] = featured.map(story => ({
   title: story.title, href: `/work/${story.slug}`, excerpt: story.introduction,
@@ -49,7 +56,10 @@ if (selectedWriting) {
     artifactHref(item._type, item.slug) === selectedWriting.href));
   selection.splice(2, 0, {
     title: selectedWriting.title, href: selectedWriting.href, excerpt: selectedWriting.excerpt,
-    link: undefined, cover: parent?.cover, teaser: undefined, cta: copy.writingLinkLabel,
+    cover: selectedWriting.coverImage
+      ? { kind: 'image', image: selectedWriting.coverImage, alt: selectedWriting.coverImage.alt ?? selectedWriting.title }
+      : parent?.cover,
+    cta: copy.writingLinkLabel,
     date: selectedWriting.publishedAt, type: selectedWriting.type === 'post' ? 'BlogPosting' : 'Report',
   });
 }
@@ -57,8 +67,8 @@ const featuredMetadata: StructuredEntry[] = selection.map(item => ({
   type: item.type, name: item.title, url: item.href, description: item.excerpt, publishedAt: item.date,
 }));
 featuredMetadata.push({
-    type: 'WebPage', name: copy.readingLabel, url: '/reading', description: copy.readingText,
-  });
+  type: 'WebPage', name: copy.readingLabel, url: '/reading', description: copy.readingText,
+});
 
 ---
 
@@ -123,6 +133,7 @@ featuredMetadata.push({
     position: relative;
     font-size: var(--type-name);
     font-weight: var(--font-weight-normal);
+    overflow-wrap: anywhere;
     letter-spacing: -0.06em;
     margin: 0;
   }
@@ -153,7 +164,7 @@ featuredMetadata.push({
   h2 { margin: 0; font-size: var(--type-heading-3); font-weight: 550; line-height: 1.2; }
   h2 a { text-decoration: none; color: inherit; }
   h2 a:hover { color: var(--color-action); }
-  .feature h2 { display: flex; align-items: center; counter-increment: project; }
+  .feature h2 { overflow-wrap: anywhere; display: flex; align-items: center; counter-increment: project; }
   .feature h2::before {
     content: counter(project, decimal-leading-zero);
     font-size: var(--type-label);
@@ -180,6 +191,7 @@ featuredMetadata.push({
     .elsewhere { grid-template-columns: 1fr 1fr; gap: var(--spacing-12); }
   }
   @media (min-width: 60rem) {
+    .opening { padding-block: clamp(2rem, 3vw, 3rem); }
     .opening, .features[data-ready] {
       display: grid;
       grid-template-columns: minmax(0, 1.85fr) minmax(21rem, 1fr);

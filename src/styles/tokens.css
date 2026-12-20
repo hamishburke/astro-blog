@@ -67,11 +67,6 @@
   --radius-lg: 0.25rem;
   --radius-full: 9999px;
 
-  /* Tinted with the ink rather than pure black, so a shadow on paper reads as
-     depth in the same green-grey as the text, not as a grey smudge. */
-  --shadow-ink: rgb(from var(--color-ink-1000) r g b / 0.1);
-  --shadow-lg: 0 20px 25px -5px var(--shadow-ink), 0 8px 10px -6px var(--shadow-ink);
-
   /* The sticky header's tallest height (Header.astro), plus its 1px rule. */
   --site-header-height: calc(4.5rem + 1px);
 

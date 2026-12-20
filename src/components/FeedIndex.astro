@@ -27,10 +27,10 @@ const views = [
     <details class="views">
       <summary><span data-current-view>{copy.allLabel}</span></summary>
       <div>
-    {views.map((view) => (
-      <button class="index-view" type="button" data-feed-view={view.type}
-        aria-pressed={view.type === defaultType} aria-controls="feed-list">{view.label}</button>
-    ))}
+        {views.map((view) => (
+          <button class="index-view" type="button" data-feed-view={view.type}
+            aria-pressed={view.type === defaultType} aria-controls="feed-list">{view.label}</button>
+        ))}
       </div>
     </details>
     <input class="input archive-search" type="search" aria-label={copy.searchLabel} placeholder={copy.searchLabel} data-search aria-controls="feed-list" />
