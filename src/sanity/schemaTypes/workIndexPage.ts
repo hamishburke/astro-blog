@@ -24,6 +24,7 @@ export const workIndexPage = defineType({
           ['allLabel', 'All label'], ['workLabel', 'Work label'], ['writingLabel', 'Writing label'],
           ['tagFilterLabel', 'Tag filter label'], ['resetLabel', 'Reset filters label'],
           ['resultsLabel', 'Result count noun'], ['searchLabel', 'Search field label'],
+          ['indexLabel', 'Unified index label'],
         ].map(([name, title]) => defineField({ name: name!, title: title!, type: 'string', validation: (r) => r.max(60) })),
         defineField({ name: 'emptyMessage', title: 'Empty state message', type: 'text', rows: 2, validation: (r) => r.max(160) }),
       ],

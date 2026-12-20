@@ -10,7 +10,7 @@ const pathname = publicPathFromAstro(Astro.url);
 const [copy, { header }] = await Promise.all([getFeedIndexCopy(), getSiteSettings()]);
 
 const navLinks = [
-  { href: '/work', label: copy.navigationLabel },
+  { href: '/work', label: copy.indexLabel },
   { href: '/reading', label: header.readingLabel },
   { href: '/about', label: header.aboutLabel },
   { href: '/contact', label: header.contactLabel },

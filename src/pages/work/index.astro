@@ -16,10 +16,10 @@ const visibleEntries = associateFeed(entries)
 ---
 
 <Base pageType="CollectionPage"
-  collections={[{ id: 'entries', name: copy.navigationLabel, entries: feedMetadataEntries(visibleEntries) }]}
+  collections={[{ id: 'entries', name: copy.indexLabel, entries: feedMetadataEntries(visibleEntries) }]}
   title={copy.seo.title}
   description={copy.seo.description}
-  breadcrumbs={[{ name: copy.navigationLabel, path: '/work' }]}
+  breadcrumbs={[{ name: copy.indexLabel, path: '/work' }]}
 >
   <FeedIndex entries={entries} copy={copy} mode="flat" />
   <ContactBand booking />

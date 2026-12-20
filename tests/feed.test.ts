@@ -156,7 +156,7 @@ test('flat rendering ships static visibility, nested links and default-view meta
   assert.match(list, /hidden=\{!matchesFeedFilter/);
   assert.match(list, /mode === 'flat' \? associateFeed/);
   assert.match(list, /linkedWriting=\{row.linkedWriting\}/);
-  const card = source('src/components/WorkCard.astro');
+  const card = source('src/components/FeedRow.astro');
   assert.match(card, /linkedWriting.map/);
   assert.doesNotMatch(card, /data-feed-entry/);
   assert.match(source('src/components/FeedIndex.astro'), /defaultType=\{defaultType\}/);

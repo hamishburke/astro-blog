@@ -8,6 +8,8 @@ import { initVideoTeaser } from '../src/client/videoTeaser';
  * full exit stops the clip, ten percent visible starts it.
  */
 class FakeVideo extends EventTarget {
+  playsInline = false;
+  muted = false;
   paused = true;
   plays = 0;
   pauses = 0;
@@ -85,6 +87,7 @@ function withTeaser(options: { reduced?: boolean }, run: (fixture: {
 test('the control ships hidden and is revealed once the behaviour runs', () => {
   withTeaser({}, ({ toggle, video }) => {
     assert.equal(toggle.hidden, false);
+    assert(video.playsInline && video.muted);
     assert.deepEqual(toggle.dataset.playing, 'false');
     assert.deepEqual(toggle.labels, ['Play animation']);
     assert.equal(video.paused, true);

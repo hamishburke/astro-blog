@@ -1,5 +1,6 @@
 ---
 import SectionLinks from '../../components/SectionLinks.astro';
+import { getFeedIndexCopy } from '../../content/feed';
 import Base from '../../layouts/Base.astro';
 import Button from '../../components/Button.astro';
 import ContactBand from '../../components/ContactBand.astro';
@@ -35,6 +36,7 @@ const labels = settings.entryLabels;
 const related = await getRelated({ type: 'workStory', slug: story.slug, related: story.related });
 const coverImage =
   story.cover.kind === 'image' ? sanitySrcSet(story.cover.image, [1200]).src : undefined;
+const { indexLabel } = await getFeedIndexCopy();
 ---
 
 <Base
@@ -52,8 +54,8 @@ const coverImage =
   <article class="case-study">
     <div class="case-opening">
     <header class="case-study__hero">
-      <a class="case-study__back case-study__back--top" href="/work?type=work">
-        <IconText icon="arrow-left" position="start">{labels.allWorkLabel}</IconText>
+      <a class="case-study__back case-study__back--top" href="/work">
+        <IconText icon="arrow-left" position="start">{indexLabel}</IconText>
       </a>
       <h1>{story.title}</h1>
       <p class="case-study__summary"><IntroductionText text={story.introduction} link={story.introductionLink} /></p>
@@ -112,8 +114,8 @@ const coverImage =
 
     <RelatedList entries={related} />
 
-    <a class="case-study__back" href="/work?type=work">
-      <IconText icon="arrow-left" position="start">{labels.allWorkLabel}</IconText>
+    <a class="case-study__back" href="/work">
+      <IconText icon="arrow-left" position="start">{indexLabel}</IconText>
     </a>
   </article>
 

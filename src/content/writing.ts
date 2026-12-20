@@ -43,6 +43,7 @@ export function mergeWriting(posts: Post[], reports: Report[]): WritingEntry[] {
       type: 'post' as const,
       valueScore: post.valueScore,
       title: post.title,
+      ...(post.coverImage && { coverImage: post.coverImage }),
       excerpt: post.excerpt,
       href: `/posts/${post.slug}`,
       publishedAt: post.publishedAt,

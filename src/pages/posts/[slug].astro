@@ -1,5 +1,6 @@
 ---
 import SectionLinks from '../../components/SectionLinks.astro';
+import { getFeedIndexCopy } from '../../content/feed';
 import Base from '../../layouts/Base.astro';
 import ArticleHeader from '../../components/ArticleHeader.astro';
 import PostEmbed from '../../components/PostEmbed.astro';
@@ -32,6 +33,7 @@ const { minutes } = readingTime(markdownToPlainText(post.markdownBody));
 const related = await getRelated({ type: 'post', slug: post.slug, tags: post.tags, related: post.related });
 const { entryLabels } = await getSiteSettings();
 const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : undefined;
+const { indexLabel } = await getFeedIndexCopy();
 ---
 
 <Base
@@ -52,8 +54,8 @@ const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : un
       lede={post.excerpt}
       meta={[formatFullDate(post.publishedAt), `${minutes} ${entryLabels.readingTimeSuffix}`]}
       tags={post.tags}
-      backHref="/work?type=writing"
-      backLabel={entryLabels.allWritingLabel}
+      backHref="/work"
+      backLabel={indexLabel}
     />
 
     {

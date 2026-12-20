@@ -96,9 +96,9 @@ test('home route omits writing and its metadata when all writing belongs to sele
   const { outputText } = transpileModule(assembly, {
     compilerOptions: { target: ScriptTarget.ESNext, module: ModuleKind.ESNext },
   });
-  const assemble = new Function('getHomePage', 'getWorkStories', 'getSiteSettings', 'getWriting',
+  const assemble = new Function('artifactHref', 'getHomePage', 'getWorkStories', 'getSiteSettings', 'getWriting',
     'selectHomeWork', 'selectHomeWriting',
-    `return (async () => { ${outputText}; return { selectedWriting, featuredMetadata }; })()`);
+    `return (async () => { const TEASERS = {}; ${outputText}; return { selectedWriting, featuredMetadata }; })()`);
   const featured = story('selected', 99);
   featured.artifacts = [{ _type: 'report', slug: 'linked', title: 'Linked', excerpt: 'Linked excerpt', publishedAt: date(0) }];
   const linked = writing('/reports/linked', 100);
@@ -108,7 +108,7 @@ test('home route omits writing and its metadata when all writing belongs to sele
     writingBlurb: 'Unsafe fallback excerpt', readingLabel: 'Reading', readingText: 'Reading text',
   };
   for (const entries of [[], [linked], [linked, independent]]) {
-    const result = await assemble(async () => copy, async () => [featured], async () => ({}),
+    const result = await assemble((type: string, slug: string) => `/${type}s/${slug}`, async () => copy, async () => [featured], async () => ({}),
       async () => entries, selectHomeWork, selectHomeWriting);
     assert.deepEqual(result.featuredMetadata.map((entry: { url: string }) => entry.url),
       entries.length <= 1 ? ['/work/selected', '/reading'] : ['/work/selected', independent.href, '/reading']);
@@ -121,8 +121,8 @@ test('home route omits writing and its metadata when all writing belongs to sele
       assert.equal(result.selectedWriting, undefined);
     }
   }
-  assert.match(home, /\{selectedWriting && \(\s*<section>/);
-  assert.doesNotMatch(home, /copy\.writingEntry|copy\.writingBlurb|artifactHref/);
+  assert.match(home, /selection.map\(\(\{ href, title, excerpt/);
+  assert.doesNotMatch(home, /copy\.writingEntry|copy\.writingBlurb/);
 });
 
 test('actual routes rank once at build time and pass the same stream to metadata and list', () => {
@@ -137,10 +137,10 @@ test('actual routes rank once at build time and pass the same stream to metadata
   const home = source('src/pages/index.astro');
   assert.match(home, /selectHomeWork\(stories, copy.featured, now\)/);
   assert.match(home, /selectHomeWriting\(writing, featured, now\)/);
-  assert.match(home, /name: selectedWriting.title, url: selectedWriting.href, description: selectedWriting.excerpt/);
+  assert.match(home, /title: selectedWriting.title, href: selectedWriting.href, excerpt: selectedWriting.excerpt/);
   assert.match(home, /type: selectedWriting.type === 'post'/);
-  assert.match(home, /\{selectedWriting\.title\}/);
-  assert.match(home, /\{selectedWriting\.excerpt\}/);
+  assert.match(home, /\{title\}<\/a>/);
+  assert.match(home, /text=\{excerpt\}/);
 });
 
 test('presentation keeps filters and chronological mode without scores or special spotlight', () => {

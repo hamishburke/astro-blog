@@ -1,13 +1,13 @@
 ---
-import WorkCard from './WorkCard.astro';
-import EntryList from './EntryList.astro';
+import FeedRow from './FeedRow.astro';
 import { associateFeed, groupFeedByYear, type FeedEntry } from '../content/feed';
 import { matchesFeedFilter, type FeedView } from '../client/feedFilter';
 import { formatFullDate } from '../content/writing';
-import type { FeedIndexCopy } from '../content/types';
 
-interface Props { entries: FeedEntry[]; copy: FeedIndexCopy; id?: string; mode?: 'flat' | 'chronological'; defaultType?: FeedView }
+interface Props { entries: FeedEntry[]; id?: string; mode?: 'flat' | 'chronological'; defaultType?: FeedView }
 const { entries, id, mode = 'chronological', defaultType = 'all' } = Astro.props;
+const covers = new Map(entries.flatMap(entry =>
+  entry.type === 'work' ? [[entry.href, entry.story.cover] as const] : []));
 const List = mode === 'flat' ? 'ol' : 'ul';
 const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(entries);
 ---
@@ -23,19 +23,13 @@ const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(ent
           <li class="feed-entry" data-feed-entry data-feed-type={entry.type}
             data-date={entry.publishedAt} data-associated-work={row.associatedWork}
             hidden={!matchesFeedFilter(entry.type, defaultType, !!row.associatedWork)}>
-            {entry.type === 'work' ? (
-              <>
-                <WorkCard story={entry.story} tags={entry.tags} linkedWriting={row.linkedWriting}>
-                  <time class="feed-date" datetime={entry.publishedAt}>
-                    <span>{formatFullDate(entry.publishedAt)}</span>
-                    <span aria-hidden="true">{entry.publishedAt.slice(0, 4)}</span>
-                  </time>
-                </WorkCard>
-              </>
-            ) : (
-              <EntryList entries={[{ ...entry.writing, tags: entry.tags, displayDate: formatFullDate(entry.publishedAt) }]}
-                headingLevel="h3" showTags />
-            )}
+            <FeedRow entry={entry} linkedWriting={row.linkedWriting}
+              parentCover={row.associatedWork ? covers.get(row.associatedWork) : undefined}>
+              <time class="feed-date" datetime={entry.publishedAt}>
+                <span>{formatFullDate(entry.publishedAt)}</span>
+                <span aria-hidden="true">{entry.publishedAt.slice(0, 4)}</span>
+              </time>
+            </FeedRow>
           </li>
         ); })}
       </List>
@@ -66,7 +60,4 @@ const groups = mode === 'flat' ? [{ year: null, entries }] : groupFeedByYear(ent
     .feed-date span:last-child { display: inline; }
   }
   .feed-entry { border-top: 1px solid var(--color-stroke-subtle); }
-  .feed-entry :global(.work-card),
-  .feed-entry :global(.writing-list),
-  .feed-entry :global(.writing-list__item) { border: 0; }
 </style>

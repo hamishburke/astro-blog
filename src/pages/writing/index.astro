@@ -16,8 +16,8 @@ const visibleEntries = associateFeed(entries)
 ---
 
 <Base pageType="CollectionPage"
-  collections={[{ id: 'entries', name: copy.navigationLabel, entries: feedMetadataEntries(visibleEntries) }]} title={copy.seo.title} description={copy.seo.description}
+  collections={[{ id: 'entries', name: copy.indexLabel, entries: feedMetadataEntries(visibleEntries) }]} title={copy.seo.title} description={copy.seo.description}
   canonicalPath="/work" robots="noindex, follow"
-  breadcrumbs={[{ name: copy.navigationLabel, path: '/work' }]}>
+  breadcrumbs={[{ name: copy.indexLabel, path: '/work' }]}>
   <FeedIndex entries={entries} copy={copy} defaultType="writing" mode="flat" />
 </Base>

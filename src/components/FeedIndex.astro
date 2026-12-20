@@ -22,16 +22,21 @@ const views = [
 ---
 
 <div id="feed-index" data-default-type={defaultType}>
-  <PageHeader headline={copy.hero.headlineLines} intro={copy.hero.intro} measure="regular" />
+  <PageHeader headline={copy.indexLabel} intro={copy.hero.intro} measure="regular" />
   <div class="feed-controls" data-feed-controls hidden role="group" aria-label={copy.typeFilterLabel}>
+    <details class="views">
+      <summary><span data-current-view>{copy.allLabel}</span></summary>
+      <div>
     {views.map((view) => (
       <button class="index-view" type="button" data-feed-view={view.type}
         aria-pressed={view.type === defaultType} aria-controls="feed-list">{view.label}</button>
     ))}
+      </div>
+    </details>
     <input class="input archive-search" type="search" aria-label={copy.searchLabel} placeholder={copy.searchLabel} data-search aria-controls="feed-list" />
     <output data-count aria-live="polite" aria-label={copy.resultsLabel}>{visibleCount}</output>
   </div>
-  <FeedList entries={entries} copy={copy} id="feed-list" mode={mode} defaultType={defaultType} />
+  <FeedList entries={entries} id="feed-list" mode={mode} defaultType={defaultType} />
   <p class="feed-empty" data-feed-empty hidden={visibleCount > 0} role="status">{copy.emptyMessage}</p>
 </div>
 
@@ -43,6 +48,17 @@ const views = [
     gap: var(--spacing-2) var(--spacing-5);
     padding-bottom: var(--spacing-4);
     border-bottom: 1px solid;
+  }
+  .views { position: relative; }
+  summary { cursor: pointer; padding-block: var(--spacing-3); min-width: 6rem; }
+  .views div {
+    position: absolute;
+    display: grid;
+    justify-items: start;
+    z-index: 1;
+    background: var(--color-bg-raised);
+    padding: var(--spacing-2) var(--spacing-6);
+    border: 1px solid var(--color-stroke-control);
   }
   output { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
   @media (min-width: 60rem) {

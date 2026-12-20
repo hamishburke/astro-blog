@@ -27,6 +27,17 @@ export function initFeedFilter(): void {
   const entries = [...feed.querySelectorAll<HTMLElement>('[data-feed-entry]')];
   const years = [...feed.querySelectorAll<HTMLElement>('[data-feed-year]')];
   const empty = feed.querySelector<HTMLElement>('[data-feed-empty]');
+  const menu = feed.querySelector<HTMLDetailsElement>('.views');
+  const currentView = menu?.querySelector<HTMLElement>('[data-current-view]');
+  const close = () => {
+    if (!menu?.open) return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus({ preventScroll: true });
+  };
+  menu?.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+  if (menu) document.addEventListener('click', event => {
+    if (!menu.contains(event.target as Node)) menu.open = false;
+  });
   const search = feed.querySelector<HTMLInputElement>('[data-search]');
   const count = feed.querySelector<HTMLOutputElement>('[data-count]');
   const index = entries.map(entry => ({
@@ -45,6 +56,7 @@ export function initFeedFilter(): void {
 
   const apply = (push: boolean): void => {
     for (const view of views) {
+      if (currentView && view.dataset.feedView === state) currentView.textContent = view.textContent;
       view.setAttribute('aria-pressed', String(view.dataset.feedView === state));
     }
     let visible = 0;
@@ -74,6 +86,7 @@ export function initFeedFilter(): void {
   for (const view of views) view.addEventListener('click', () => {
     const type = view.dataset.feedView;
     if (type !== 'all' && type !== 'work' && type !== 'writing') return;
+    close();
     if (state === type) return;
     state = type;
     apply(true);

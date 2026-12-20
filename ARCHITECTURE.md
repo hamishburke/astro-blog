@@ -70,7 +70,7 @@ a prerendered page negotiates a format it cannot decide for itself.
   Missing work-story tags inherit the unique topics of linked artifacts;
   an explicit empty array opts out. Single-entry topics are retained too.
   `FeedList.astro` defaults to UTC year groups for tag archives. Ranked index
-  routes opt into a flat ordered stream, retaining WorkCard and writing rows.
+  routes opt into a flat ordered stream, using FeedRow for every entry.
 - Site constants and canonical helpers: `src/site/config.ts`
 
 ## Editorial portfolio value
@@ -123,12 +123,14 @@ or reasons.
 
 Both shells cap content at 75rem. Home uses a two-column gallery from 60rem,
 with an inline accordion below that. The City opens first if selected. The
-ranked set stays intact. Writing and reading follow it, in metadata order.
+ranked set stays intact. The independent story joins the same selector in third position, using the associated project cover when available. Reading follows.
 Without script every linked story and summary remains available. gallery.ts
 enhances headings into buttons, keeps one preview open and initialises media.
-The HB pen animation (nameMorph.ts, namePaths.ts and nameMotion.ts) only
-affects the name. Input, resize, hidden pages, fragment navigation, restored
-scroll and reduced motion skip or finish it. Intro and work are immediate.
+The HB paths slide together and a short diagonal CSS reveal exposes the
+actual typeset name. Reduced motion skips both. No script or font measuring is
+needed. Narrow screens and coarse pointers require explicit inline playback.
+The shared Index uses combined.indexLabel. A native disclosure holds the
+optional type views and every story returns to the mixed index.
 
 ## Invariants
 
@@ -205,8 +207,7 @@ label. A work story link carries a `kind`; the work card finds the source code
 link by `kind === 'source'`, never by its label.
 
 **One icon registry.** Every icon is a path list in `src/components/icons.ts`
-rendered by `Icon.astro`. The logo and its temporary homepage name morph are
-the only other SVGs.
+rendered by `Icon.astro`. The logo is the only other SVG.
 
 **One JSON-LD graph per page.** `src/site/seo.ts` builds it; no page adds its
 own. It always contains a `Person`, a `WebSite` and a page node with stable URL
