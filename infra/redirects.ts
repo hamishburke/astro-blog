@@ -2,8 +2,7 @@
  * Legacy URL policy for the AWS distribution: exact paths that 301 or answer
  * 410 at the edge, baked into the CloudFront Function by `StaticSite`.
  *
- * Until Netlify is switched off, `netlify.toml` carries the same rules for the
- * Netlify deploy, and `tests/redirects.test.ts` fails if the two disagree. The
+ * `tests/redirects.test.ts` checks every target exists in the build. The
  * host rules (http to https, www to the apex) are not here: CloudFront redirects
  * http itself, and `StaticSite` redirects every alias to the first domain name.
  */

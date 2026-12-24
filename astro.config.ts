@@ -1,5 +1,4 @@
 import { defineConfig, envField, fontProviders } from 'astro/config';
-import netlify from '@astrojs/netlify';
 
 // The two subset ranges the old src/design-system/fonts.css declared. Giving
 // the latin-ext variants their own range is what keeps a Latin-only page to
@@ -14,15 +13,8 @@ const local = fontProviders.local();
 export default defineConfig({
   site: 'https://hamishburke.com',
   output: 'static',
-  // imageCDN off so local images are transformed at build time into hashed,
-  // immutably cached files under /_astro, rather than through a Netlify
-  // transform on every request. The site is static; there is nothing to defer.
-  adapter: netlify({
-    imageCDN: false,
-    // Markdown negotiation is tested at the edge on deploy previews. Avoid
-    // booting the Deno emulator for ordinary local HTML development.
-    devFeatures: { environmentVariables: false, images: true, edgeFunctions: false },
-  }),
+  // No adapter: every page is prerendered and uploaded to S3. The forms run in
+  // the AWS Lambda at infra/functions/forms.ts, not as Astro routes.
   build: { format: 'file' },
   trailingSlash: 'never',
   compressHTML: true,

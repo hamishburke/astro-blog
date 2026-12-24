@@ -81,7 +81,7 @@ export function initFeedFilter(): void {
     if (empty) empty.hidden = visible > 0;
     if (count) count.value = String(visible);
     const current = new URL(window.location.href);
-    // Keep the local writing fallback consistent with its Netlify redirect.
+    // Keep the local writing fallback consistent with its edge redirect.
     current.pathname = '/work';
     if (query) current.searchParams.set('q', query);
     else current.searchParams.delete('q');

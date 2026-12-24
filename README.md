@@ -4,7 +4,8 @@ The personal site at [hamishburke.com](https://hamishburke.com). The homepage
 pairs a selection of Hamish’s software, research and writing with a working
 preview. Select The City to see the office, or open the Home Lab study to
 read the report. The HB mark and name animate independently of reading and
-scrolling. Phones, coarse pointers and reduced motion start on stills.
+scrolling. Phones, coarse pointers and reduced motion start on stills. It is built from Sanity content and served
+from S3 through CloudFront on AWS (see [infra](infra/README.md)).
 
 ## Run locally
 
@@ -20,6 +21,10 @@ pnpm run dev
 
 Open [localhost:4321](http://localhost:4321). Use `pnpm run dev --port 4322`
 for a second instance. Restart dev after editing a cached Sanity singleton.
+
+`SANITY_PROJECT_ID` is validated when the config loads, so a missing `.env`
+fails before Astro starts. The id is public (`qnuj1c4o`); it is also in
+CI and the deploy workflow.
 
 ## Finding things
 
@@ -74,10 +79,12 @@ are `indexLabel` and `searchLabel`. Neither requires a content migration.
 [Copy proposals](docs/overhaul/content-proposals.md) are for approval and do
 not change the published dataset. Legal copy stays versioned in this repo.
 
-Both Netlify and AWS are configured during the hosting migration. Netlify
-uses a build hook. AWS uses the deploy workflow and a Sanity webhook.
-Keep the redirect tables in sync. RSS, robots, sitemap, llms.txt and Markdown
-twins are generated at build time. The edge handles Markdown requests.
+Publishing reaches the live site through a Sanity webhook that starts the AWS
+deploy workflow. The webhook is configured in Sanity, not here.
+
+Redirects live in `infra/redirects.ts`. RSS, robots, sitemap, llms.txt and
+Markdown twins are generated at build time. The CloudFront edge function
+handles legacy redirects and Markdown requests.
 
 The contact and recommendation endpoints use Resend. The email recipient is
 `CONTACT_EMAIL` in `src/site/config.ts`. Set `RESEND_API_KEY` and

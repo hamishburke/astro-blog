@@ -142,7 +142,7 @@ test('formsConcurrency 0 leaves the function unreserved for a new account', () =
   });
 });
 
-test('response headers match what netlify.toml set', () => {
+test('response headers include the CSP and cross-origin policies', () => {
   template().hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
     ResponseHeadersPolicyConfig: Match.objectLike({
       SecurityHeadersConfig: Match.objectLike({

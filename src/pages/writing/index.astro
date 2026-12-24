@@ -6,7 +6,7 @@ import { associateFeed, getFeed, getFeedIndexCopy } from '../../content/feed';
 import { matchesFeedFilter } from '../../client/feedFilter';
 import { rankByValue } from '../../content/ranking';
 
-// Netlify owns the redirect. This canonicalised fallback also works locally.
+// The CloudFront Function owns the redirect. This canonicalised fallback also works locally.
 const now = Date.now();
 const [feed, copy] = await Promise.all([getFeed(), getFeedIndexCopy()]);
 const entries = rankByValue(feed, now);

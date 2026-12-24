@@ -19,8 +19,9 @@ Success is observable: `curl -sI https://hamishburke.com/work` answers 200 with 
 - [x] (14/12/2026 18:30 NZDT) Milestone 2 written: cut routes, Umami and the insights job removed; sent and failed pages prerendered; privacy page rewritten.
 - [x] (14/12/2026 18:30 NZDT) Milestones 3 and 4 written: `infra/` CDK app (`BlogCertificate`, `BlogSite` with the forms Lambda), `.github/workflows/deploy-aws.yml`. Synthesised and tested locally; not deployed.
 - [x] (14/12/2026 18:30 NZDT) Milestone 5 written as runbook steps (Sanity webhook to `repository_dispatch`) and handled by the deploy workflow.
-- [ ] Hamish runs `infra/README.md` steps 0 to 10 (deploy, DNS cutover).
-- [ ] Milestone 6 clean-up: after Netlify is switched off, merge the Netlify clean-up PR.
+- [x] (by 16/12/2026) Hamish ran `infra/README.md` steps 0 to 10. hamishburke.com answers from CloudFront, `www` redirects to the apex, markdown negotiation and `/edit` work, and a Sanity publish has deployed through `repository_dispatch`.
+- [x] (17/12/2026) Hamish deleted the Netlify site and its Sanity build-hook webhook (step 11).
+- [x] (17/12/2026) Milestone 6 clean-up: `netlify.toml`, `netlify/`, the two Astro API routes, `@astrojs/netlify` and `@netlify/edge-functions` removed; Astro builds with no adapter; `markdownTwin` moved to `src/site/markdown.ts`; the redirect tests check `infra/redirects.ts` alone.
 
 ## Surprises & Discoveries
 
@@ -85,6 +86,10 @@ discoveries changed the code rather than the plan: the forms' origin check now
 accepts `SITE_URL` (behind CloudFront the request URL is the Lambda's), and a
 new-account Lambda concurrency limit of 10 forbids reserving any, so the cap is
 a context flag (`-c formsConcurrency=0`).
+
+17/12/2026: done. The site is served only by AWS and Netlify is gone. The
+forms were not submitted end to end as part of the clean-up; that check is
+Hamish's, with a real message.
 
 
 ## Context and Orientation
