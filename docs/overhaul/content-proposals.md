@@ -1,8 +1,8 @@
-# Copy for approval
+# Approved copy
 
-Clean mode, reflective prose and short interface labels.
+Approved by Hamish on 24 December 2026, to be published in Sanity straight after the redesign goes live. Clean mode, reflective prose and short interface labels.
 
-These are proposed Sanity edits only. The original wording below comes from the published documents read on 21 December 2026. Keep existing keys, links, marks and images unless explicitly listed. The archive uses the existing academic section, so the old CV hero and SEO fields below are for consistency in Studio.
+These are Sanity edits only. The original wording below comes from the published documents read on 21 December 2026. Keep existing keys, links, marks and images unless explicitly listed. The archive uses the existing academic section, so the old CV hero and SEO fields below are for consistency in Studio.
 
 ## About
 
@@ -70,7 +70,7 @@ These are proposed Sanity edits only. The original wording below comes from the 
   - Before · Current role / Junior Web Developer · Alphero
   - After · Currently at / Alphero
 
-Keep the existing PDF, the note explaining its age, and the link to the report. There is no current CV. The published CV says MSc Computer Science while About says Master of Computer Science. Please confirm the exact degree name before changing either.
+Keep the existing PDF, the note explaining its age, and the link to the report. There is no current CV. The degree is Master of Computer Science. The only "MSc" wording is inside the archived PDF, which stays as it is, so no Sanity field changes.
 
 ## Contact
 
@@ -106,9 +106,6 @@ Identify work stories by slug. Body headings refer to the corresponding Portable
 - `gpu-share.introduction`
   - Before · My desktop GPU sits idle most of the day. I built a way for friends to share it for local AI and rendering, with the limits of a home machine visible.
   - After · Got into this as my GPU sat there doing very little most of the day, and a few friends could use it for running models and rendering things in Blender. When I split the backend in two I left a reference to the old service in the installer, so that bit’s broken.
-- `gpu-share.links[Visit site].label`
-  - Before · Visit site
-  - After · Sign in to GPUShare
 - `gpu-share.body`
   - Before · More than a model proxy
   - After · Inviting people to use my GPU
@@ -121,7 +118,7 @@ Identify work stories by slug. Body headings refer to the corresponding Portable
   - Before · Handover was part of the work
   - After · Nathan’s domain and email
 
-Please confirm whether the GPUShare installer still fails and whether the sign-in page is still in use. The proposal reflects the published account. Keep the failure explanation unless the fix has been verified.
+Confirmed: the installer still fails, so the explanation stays. The sign-in page is no longer used, so the `Visit site` link (`l0`, https://gpu-share.vercel.app/login) is not relabelled. Removing that link is a separate decision.
 
 ## Reading
 
