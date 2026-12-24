@@ -1,83 +1,105 @@
-# hamishburke.dev
+# Hamish Burke
 
-The personal site of Hamish Burke: selected work, writing, and a reading list.
-Astro renders it to static HTML at build time from content held in Sanity, and
-it is served from S3 through CloudFront on AWS (see `infra/README.md`).
+The personal site at [hamishburke.com](https://hamishburke.com). The homepage
+pairs a selection of Hamish’s software, research and writing with a working
+preview. Select The City to see the office, or open the Home Lab study to
+read the report. The HB mark and name animate independently of reading and
+scrolling. Phones, coarse pointers and reduced motion start on stills. It is built from Sanity content and served
+from S3 through CloudFront on AWS (see [infra](infra/README.md)).
 
-## Setup
+## Run locally
 
-```bash
+Use Node 22.12 or newer and pnpm 10. The public Sanity project ID is in the
+example environment. No API token is required. Building reads the published
+dataset and downloads its public PDFs, so it needs network access.
+
+```sh
 pnpm install --frozen-lockfile
-cp .env.example .env   # SANITY_PROJECT_ID is required; the rest have defaults
-pnpm run dev           # http://localhost:4321
+cp .env.example .env
+pnpm run dev
 ```
+
+Open [localhost:4321](http://localhost:4321). Use `pnpm run dev --port 4322`
+for a second instance. Restart dev after editing a cached Sanity singleton.
 
 `SANITY_PROJECT_ID` is validated when the config loads, so a missing `.env`
 fails before Astro starts. The id is public (`qnuj1c4o`); it is also in
 CI and the deploy workflow.
 
-## Commands
+## Finding things
 
-```bash
-pnpm run dev            # dev server on :4321
-pnpm run build          # astro check && astro build - type errors fail the build
-pnpm run preview        # serve the production build
-pnpm run test           # tsx --test tests/*.test.ts
-pnpm run check          # astro check && knip
-pnpm run icons          # regenerate the favicon, app icons and the default OG image
-pnpm run migrate        # dataset migration; see Content below
-pnpm run studio:dev     # Sanity Studio, from the studio/ workspace
+- `/` renders every selected item as ordinary linked HTML. The gallery enhances
+  those links into a single open preview. The City leads when it qualifies.
+- `/work` is the Index. Try `/work?q=restore+playbook`. The browser searches
+  titles, summaries, dates, topics and related links locally. The query travels
+  with the URL. Related pieces appear with their project, and a matching
+  article can surface independently. The optional All menu retains
+  `?type=writing` and `?type=work`. The old `/writing` fallback and chronological
+  topic archives remain available.
+- `/work/[slug]`, `/posts/[slug]` and `/reports/[slug]` share a return path.
+  Longer stories link to their rendered section headings. Reports have a
+  keyboard-controlled PDF viewer and a direct download. The source is Sanity,
+  with a verified static copy for the viewer to avoid cross-origin failures.
+- `/reading` links covers to individual books, including titles sharing a note.
+  An empty Reading now section leads to the recommendation form.
+- `/about`, `/contact` and `/cv` cover background, contact and the archived
+  academic CV. The PDF predates Alphero. LinkedIn carries current experience.
+- `/edit` is the AWS-only phone editor. It shares the published book, project
+  and About contracts with the public site. See [infra](infra/README.md) for
+  setup, credentials and the separate Lambda.
+- The calculators, report-file preview, answer rendering demo, legal pages
+  and Hermes pages are part of the same static build.
+
+## Verification
+
+```sh
+pnpm run test
+pnpm run build
+pnpm run test
+pnpm run check
 pnpm run studio:build
-pnpm run studio:deploy
+pnpm run preview
 ```
 
-One test file: `pnpm exec tsx --test tests/work.test.ts`. The glob is
-`tests/*.test.ts`, not `tests/**`, so a test in a subdirectory will not run.
+The build checks Astro types, produces HTML and generates Markdown from
+each main element. Run tests again afterwards to include output and redirect
+checks. Single test files run with `pnpm exec tsx --test tests/feed.test.ts`.
+Keep tests directly in `tests/`. The check command also runs Knip.
 
-`pnpm run test` is useful before a build and complete after one: the suites in
-`tests/build-output.test.ts` and `tests/redirects.test.ts` read `dist/` and skip
-themselves when it is absent.
+Preview serves the static build on port 4321 (override with `PORT`). It
+supports pretty URLs, PDF workers and direct Markdown files. Production
+redirects, form handlers, the phone editor and Accept negotiation require their
+hosting environment. Unit tests use simulated submissions.
 
-## Content
+## Content and publishing
 
-Every visitor-facing sentence except the two legal pages lives in Sanity and is
-edited in Studio. Publishing reaches the live site through a Sanity webhook
-that starts the AWS deploy workflow; the webhook is configured in Sanity, not here.
+Sanity Studio runs with `pnpm run studio:dev`. Its schemas live in
+`src/sanity/schemaTypes/`. New optional labels on `workIndexPage.combined`
+are `indexLabel` and `searchLabel`. Neither requires a content migration.
+[Copy proposals](docs/overhaul/content-proposals.md) are for approval and do
+not change the published dataset. Legal copy stays versioned in this repo.
 
-The schemas are in `src/sanity/schemaTypes/` and are the contract between the
-site and Studio. Both Studio configs import that one module.
+Publishing reaches the live site through a Sanity webhook that starts the AWS
+deploy workflow. The webhook is configured in Sanity, not here.
 
-`pnpm run migrate` runs `scripts/migrate-2026-09.ts`, which has two modes.
-`additive` adds fields and is re-runnable; `subtractive` unsets legacy fields and
-deletes retired documents and is irreversible. Read a dry run first
-(`pnpm run migrate <mode> --dry-run`), and note that a repository hook blocks the
-write until the command carries `SANITY_WRITE_ACK=1`.
+Redirects live in `infra/redirects.ts`. RSS, robots, sitemap, llms.txt and
+Markdown twins are generated at build time. The CloudFront edge function
+handles legacy redirects and Markdown requests.
 
-## Where to look next
+The contact and recommendation endpoints use Resend. The email recipient is
+`CONTACT_EMAIL` in `src/site/config.ts`. Set `RESEND_API_KEY` and
+`NOTIFICATION_FROM` only in runtime configuration or the corresponding AWS
+SSM parameters. A missing key produces a delivery failure. The public
+handlers store no submissions. Native forms use the sent and failed pages,
+and JavaScript uses the JSON responses.
 
-- `ARCHITECTURE.md` - boundaries, invariants, and why things are where they are.
-- `AGENTS.md` - the working rules for this repository, including the footguns.
-- `PLANS.md` - the ExecPlan format; instances live in `docs/exec-plans/`.
+## Maintenance
 
-## Email notifications
-
-Book recommendations and email callback requests send notifications through
-[Resend](https://resend.com/docs/api-reference/emails/send-email) to
-`hamishapps@gmail.com`. Set them as SSM parameters on AWS (see `infra/README.md`):
-`RESEND_API_KEY` (a sending key) and `NOTIFICATION_FROM` (for example,
-`Hamish's website <notifications@hamishburke.dev>`). The sender's domain must
-be enabled for sending in Resend. Keep the API key out of source control.
-
-Publish the approved `contactBand.form` copy in the Site Settings document to
-show the form wherever `ContactBand` is used. The exact approved Sanity patch
-is in `docs/exec-plans/contact-form-copy.json`. Applying it is a production
-content write and requires approval. Publishing schemas alone does not create
-this content. A content write deploys the site once the Sanity webhook
-is set up (see `infra/README.md`).
-
-A contact request sets the notification's reply address to the visitor's email,
-so replying in Gmail reaches them. Nothing is stored: the email is the record.
-A failed delivery shows the existing error state. Without the key, submissions
-report unavailable rather than pretending to send. Unit tests exercise delivery
-with simulated Resend responses; a live inbox check needs a deployed site with
-the runtime variables set.
+- `pnpm run icons` regenerates the icons and default share image.
+- `pnpm run studio:deploy` publishes Studio. It is separate from building it.
+- `pnpm run migrate <mode> --dry-run` previews the legacy migration.
+  Subtractive mode deletes old data. Review the backup and explicit write
+  acknowledgement requirements in [AGENTS.md](AGENTS.md) before any write.
+- [Architecture](ARCHITECTURE.md) documents content boundaries, ranking,
+  metadata, security policy and runtime behaviour. [PLANS.md](PLANS.md)
+  covers larger implementation plans.

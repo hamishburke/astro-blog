@@ -11,28 +11,21 @@ interface Props {
   cover: Cover;
   /** The lead feature on a page loads eagerly at high priority. */
   priority?: boolean;
-  /** The narrower frame used in index rows and secondary cards. */
-  compact?: boolean;
-  /** Home page treatment: no border, rounded, and lifted off the page. */
-  elevated?: boolean;
-  /** The rendered width, when the frame is not the 40rem card or 24rem row. */
   sizes?: string;
 }
 
-const { cover, priority = false, compact = false, elevated = false, sizes } = Astro.props;
+const { cover, priority = false, sizes } = Astro.props;
 
 // Keep the intrinsic fallback for originals smaller than the first standard width.
 const WIDTHS = [640, 960, 1280, 1920];
 if (cover.kind === 'image' && cover.image.asset.width >= 640) WIDTHS.unshift(400);
-const SIZES = sizes ?? (compact
-  ? '(min-width: 52rem) 24rem, 100vw'
-  : '(min-width: 52rem) 40rem, 100vw');
+const SIZES = sizes ?? '100vw';
 
 ---
 
 {
   cover.kind === 'image' ? (
-    <div class:list={['work-cover', 'work-cover--image', compact && 'is-compact', elevated && 'is-elevated']}>
+    <div class="work-cover work-cover--image">
       <SanityImage
         image={cover.image}
         alt={cover.alt}
@@ -43,7 +36,7 @@ const SIZES = sizes ?? (compact
       />
     </div>
   ) : (
-    <figure class:list={['work-cover', 'work-cover--figure', compact && 'is-compact', elevated && 'is-elevated']}>
+    <figure class="work-cover work-cover--figure">
       <span class="sr-only">{cover.alt}</span>
       {cover.figure.label && <p class="work-cover__label">{cover.figure.label}</p>}
       <p class="work-cover__title">{cover.figure.title}</p>
@@ -67,13 +60,6 @@ const SIZES = sizes ?? (compact
   .work-cover {
     border: 1px solid var(--color-stroke-subtle);
     min-width: 0;
-  }
-
-  .work-cover.is-elevated {
-    border-color: transparent;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    overflow: hidden;
   }
 
   .work-cover--image {
@@ -107,7 +93,6 @@ const SIZES = sizes ?? (compact
     font-size: var(--type-label);
     letter-spacing: var(--letter-spacing-wide);
     margin: 0;
-    text-transform: uppercase;
   }
 
   .work-cover__title {

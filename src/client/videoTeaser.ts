@@ -16,7 +16,10 @@ export function initVideoTeaser(root: HTMLElement): void {
   const toggle = root.querySelector<HTMLButtonElement>('[data-teaser-toggle]');
   if (!video || !toggle) return;
 
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Set the properties before the first play, including on iOS WebKit.
+  video.playsInline = true;
+  video.muted = true;
+  const manual = matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 48rem)');
   let userPaused = false;
   let visible = false;
 
@@ -54,13 +57,13 @@ export function initVideoTeaser(root: HTMLElement): void {
       if (!entry) return;
       visible = entry.isIntersecting;
       if (!entry.isIntersecting) video.pause();
-      else if (entry.intersectionRatio >= VISIBLE_RATIO && !reducedMotion.matches && !userPaused) play();
+      else if (entry.intersectionRatio >= VISIBLE_RATIO && !manual.matches && !userPaused) play();
     },
     { threshold: [0, VISIBLE_RATIO] },
   ).observe(video);
 
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) video.pause();
+  manual.addEventListener('change', () => {
+    if (manual.matches) video.pause();
     else if (visible && !userPaused) play();
   });
 

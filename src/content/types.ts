@@ -218,6 +218,8 @@ export interface FeedIndexCopy {
   emptyMessage: string;
   resetLabel: string;
   resultsLabel: string;
+  searchLabel: string;
+  indexLabel: string;
 }
 
 export interface ReadingPage {
@@ -364,6 +366,7 @@ export interface SiteSettings {
 
 /** One entry in the merged posts-and-reports stream. */
 export interface WritingEntry {
+  coverImage?: SanityImage;
   /** Editorial portfolio significance; null or missing means unassessed. */
   valueScore?: number | null;
   type: 'post' | 'report';

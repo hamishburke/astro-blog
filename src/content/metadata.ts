@@ -7,7 +7,7 @@ import type { Node } from './markdown';
 interface HtmlNode extends Node {
   value?: string;
   tagName?: string;
-  properties?: { href?: unknown };
+  properties?: { href?: unknown; id?: unknown };
   children?: HtmlNode[];
 }
 const parser = unified().use(rehypeParse, { fragment: true });
@@ -48,4 +48,16 @@ export function feedMetadataEntries(entries: FeedEntry[]): StructuredEntry[] {
     publishedAt: entry.publishedAt,
     tags: entry.tags,
   }));
+}
+
+/** Reuse the rendered anchors so punctuation and duplicate headings match exactly. */
+export function sectionLinks(html: string): Array<{ id: string; title: string }> {
+  const tree = parser.parse(html) as HtmlNode;
+  const text = (node: HtmlNode): string =>
+    node.type === 'text' ? node.value ?? '' : (node.children ?? []).map(text).join('');
+  return (tree.children ?? []).flatMap(node => {
+    const id = node.properties?.id;
+    const title = text(node).trim();
+    return node.tagName === 'h2' && typeof id === 'string' && id && title ? [{ id, title }] : [];
+  });
 }

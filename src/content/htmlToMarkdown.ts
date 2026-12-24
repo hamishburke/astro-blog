@@ -38,7 +38,7 @@ function rehypeStripFurniture() {
       if (!parent || node.type !== 'element') return;
       const element = node as Element;
       const hidden = element.properties?.hidden === true || element.properties?.ariaHidden === 'true';
-      if (DROPPED.has(element.tagName ?? '') || hidden) parent.children.splice(index, 1);
+      if (DROPPED.has(element.tagName ?? '') || hidden || element.properties?.dataMarkdownSkip !== undefined) parent.children.splice(index, 1);
     });
   };
 }

@@ -1,4 +1,6 @@
 ---
+import SectionLinks from '../../components/SectionLinks.astro';
+import { getFeedIndexCopy } from '../../content/feed';
 import Base from '../../layouts/Base.astro';
 import Button from '../../components/Button.astro';
 import ContactBand from '../../components/ContactBand.astro';
@@ -34,6 +36,7 @@ const labels = settings.entryLabels;
 const related = await getRelated({ type: 'workStory', slug: story.slug, related: story.related });
 const coverImage =
   story.cover.kind === 'image' ? sanitySrcSet(story.cover.image, [1200]).src : undefined;
+const { indexLabel } = await getFeedIndexCopy();
 ---
 
 <Base
@@ -49,63 +52,68 @@ const coverImage =
   ]}
 >
   <article class="case-study">
-    <header class="case-study__hero">
-      <a class="case-study__back case-study__back--top" href="/work?type=work">
-        <IconText icon="arrow-left" position="start">{labels.allWorkLabel}</IconText>
-      </a>
-      <h1>{story.title}</h1>
-      <p class="case-study__summary"><IntroductionText text={story.introduction} link={story.introductionLink} /></p>
-      {
-        story.links.length > 0 && (
-          <div class="case-study__links">
-            {story.links.map((link, index) => (
-              <Button
-                href={link.href}
-                external={link.external}
-                variant={index === 0 ? 'primary' : 'secondary'}
-              >
-                {link.label}
-              </Button>
-            ))}
-          </div>
-        )
-      }
-      <p class="case-study__role">{story.role}</p>
-    </header>
+    <div class="case-opening">
+      <header class="case-study__hero">
+        <a class="case-study__back case-study__back--top" href="/work">
+          <IconText icon="arrow-left" position="start">{indexLabel}</IconText>
+        </a>
+        <h1>{story.title}</h1>
+        <p class="case-study__summary"><IntroductionText text={story.introduction} link={story.introductionLink} /></p>
+        {
+          story.links.length > 0 && (
+            <div class="case-study__links">
+              {story.links.map((link, index) => (
+                <Button
+                  href={link.href}
+                  external={link.external}
+                  variant={index === 0 ? 'primary' : 'secondary'}
+                >
+                  {link.label}
+                </Button>
+              ))}
+            </div>
+          )
+        }
+        {
+          story.artifacts.length > 0 && (
+            <section class="case-artifacts" aria-labelledby="artifacts-heading">
+              <h2 id="artifacts-heading">{labels.artifactsHeading}</h2>
+              <ul>
+                {story.artifacts.map((artifact) => (
+                  <li>
+                    <a href={artifactHref(artifact._type, artifact.slug)}>{artifact.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </header>
 
-    <div class="case-study__cover">
-      <WorkCover cover={story.cover} priority elevated sizes="(min-width: 60rem) 54rem, 100vw" />
+      <div class="case-study__cover">
+        <WorkCover cover={story.cover} priority sizes="(min-width: 80rem) 42rem, (min-width: 60rem) 52vw, 100vw" />
+      </div>
     </div>
-
-    <div class="case-narrative">
-      <Fragment set:html={narrative} />
-      <section class="case-outcome">
-        <h2>{story.resultHeading ?? labels.outcomeHeading}</h2>
-        <p>{story.result}</p>
-      </section>
+    <div class="story-layout">
+      <div class="story-index">
+        <p class="case-study__role">{story.role}</p>
+        <SectionLinks html={narrative} title={story.title} />
+      </div>
+      <div class="case-narrative">
+        <Fragment set:html={narrative} />
+        <section class="case-outcome">
+          <h2>{story.resultHeading ?? labels.outcomeHeading}</h2>
+          <p>{story.result}</p>
+        </section>
+      </div>
     </div>
 
     {story.evidence.map((item) => <Evidence item={item} />)}
 
-    {
-      story.artifacts.length > 0 && (
-        <section class="case-artifacts" aria-labelledby="artifacts-heading">
-          <h2 id="artifacts-heading">{labels.artifactsHeading}</h2>
-          <ul>
-            {story.artifacts.map((artifact) => (
-              <li>
-                <a href={artifactHref(artifact._type, artifact.slug)}>{artifact.title}</a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
     <RelatedList entries={related} />
 
-    <a class="case-study__back" href="/work?type=work">
-      <IconText icon="arrow-left" position="start">{labels.allWorkLabel}</IconText>
+    <a class="case-study__back" href="/work">
+      <IconText icon="arrow-left" position="start">{indexLabel}</IconText>
     </a>
   </article>
 
@@ -113,7 +121,11 @@ const coverImage =
 </Base>
 
 <style>
-  .case-study__hero {
+  .case-opening {
+    display: grid;
+    gap: var(--spacing-8);
+    align-items: center;
+    border-bottom: 1px solid var(--color-stroke-strong);
     padding-block: var(--hero-top-space) var(--hero-bottom-space);
   }
 
@@ -122,7 +134,7 @@ const coverImage =
     letter-spacing: var(--tracking-display);
     line-height: 1.05;
     margin: 0;
-    max-width: 16ch;
+    overflow-wrap: anywhere;
   }
 
   .case-study__summary {
@@ -143,19 +155,18 @@ const coverImage =
   .case-study__role {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
-    margin-top: var(--spacing-6);
+    margin: 0 0 var(--spacing-6);
     max-width: 65ch;
   }
 
   .case-study__cover {
-    margin-inline: auto;
-    max-width: 54rem;
+    min-width: 0;
   }
 
   .case-narrative {
     font-size: var(--type-body);
     line-height: 1.75;
-    margin: var(--spacing-16) auto;
+    margin: 0;
     max-width: 66ch;
   }
 
@@ -177,8 +188,8 @@ const coverImage =
 
   .case-artifacts {
     border-top: 1px solid var(--color-stroke-subtle);
-    margin-top: var(--section-space);
-    padding-top: var(--spacing-8);
+    margin-top: var(--spacing-6);
+    padding-top: var(--spacing-5);
   }
 
   .case-artifacts h2 {
@@ -186,7 +197,6 @@ const coverImage =
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--letter-spacing-wide);
     margin: 0 0 var(--spacing-5);
-    text-transform: uppercase;
   }
 
   .case-artifacts ul {
@@ -198,9 +208,8 @@ const coverImage =
   }
 
   .case-artifacts a {
-    font-size: var(--type-lead);
+    font-size: var(--type-body);
     letter-spacing: var(--tracking-heading);
-    text-decoration: none;
   }
 
   .case-study__back {
@@ -220,5 +229,12 @@ const coverImage =
 
   .case-study__back--top:hover {
     color: var(--color-action);
+  }
+  .case-narrative > :global(:first-child) { margin-top: 0; }
+  @media (min-width: 60rem) {
+    .case-opening {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--spacing-12);
+    }
   }
 </style>

@@ -20,19 +20,19 @@ const copy = await getFeedIndexCopy();
 ---
 
 <Base pageType="CollectionPage" topics={[tag]}
-  collections={[{ id: 'entries', name: tag, entries: feedMetadataEntries(entries) }]} title={`${copy.navigationLabel}: ${tag}`} description={copy.seo.description}
+  collections={[{ id: 'entries', name: tag, entries: feedMetadataEntries(entries) }]} title={`${copy.indexLabel}: ${tag}`} description={copy.seo.description}
   breadcrumbs={[
-    { name: copy.navigationLabel, path: '/work' },
+    { name: copy.indexLabel, path: '/work' },
     { name: tag, path: `/tags/${tagSlug(tag)}` },
   ]}>
   <header class="tag-header">
     <a class="tag-header__back" href="/work">
-      <IconText icon="arrow-left" position="start">{copy.navigationLabel}</IconText>
+      <IconText icon="arrow-left" position="start">{copy.indexLabel}</IconText>
     </a>
     <h1>{tag}</h1>
     <p class="tag-header__count">{entries.length} {copy.resultsLabel}</p>
   </header>
-  <FeedList entries={entries} copy={copy} />
+  <FeedList entries={entries} />
 </Base>
 
 <style>

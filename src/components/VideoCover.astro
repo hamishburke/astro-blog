@@ -24,16 +24,15 @@ interface Props {
   /** The clip's intrinsic size, so the frame is reserved before it loads. */
   width?: number;
   height?: number;
-  /** Home page treatment: no border, rounded, and lifted off the page. Mirrors WorkCover. */
-  elevated?: boolean;
+  priority?: boolean;
 }
 
-const { src, poster, alt, width = 1280, height = 720, elevated = false } = Astro.props;
+const { src, poster, alt, width = 1280, height = 720, priority = false } = Astro.props;
 
 const still = await getImage({ src: poster, width, format: 'webp', quality: 80 });
 ---
 
-<div class:list={['work-cover', 'work-cover--video', elevated && 'is-elevated']}>
+<div class="work-cover work-cover--video">
   <span class="sr-only">{alt}</span>
   {/* alt="" because the span above carries the description and the clip is
       decoration over it; a second description would repeat. */}
@@ -43,7 +42,7 @@ const still = await getImage({ src: poster, width, format: 'webp', quality: 80 }
     width={width}
     height={height}
     alt=""
-    loading="lazy"
+    loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined}
     decoding="async"
   />
   <video
@@ -53,6 +52,8 @@ const still = await getImage({ src: poster, width, format: 'webp', quality: 80 }
     muted
     loop
     playsinline
+    webkit-playsinline
+    disablepictureinpicture
     preload="none"
   >
     <source src={src} type="video/mp4" />
@@ -63,12 +64,6 @@ const still = await getImage({ src: poster, width, format: 'webp', quality: 80 }
   .work-cover {
     border: 1px solid var(--color-stroke-subtle);
     min-width: 0;
-  }
-
-  .work-cover.is-elevated {
-    border-color: transparent;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
   }
 
   .work-cover--video {

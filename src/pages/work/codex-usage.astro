@@ -1,11 +1,15 @@
 ---
+import { Image } from 'astro:assets';
+import headshot from '../../assets/images/headshot.jpg';
+import { getFeedIndexCopy } from '../../content/feed';
 import Base from '../../layouts/Base.astro';
 import CodexUsageCalculator from '../../components/CodexUsageCalculator.astro';
 import CodexReportPreview from '../../components/CodexReportPreview.astro';
+const { indexLabel } = await getFeedIndexCopy();
 ---
 <Base title="Codex usage optimiser" description="Estimate the cheapest Codex subscription combination for continuous coding, in New Zealand dollars." breadcrumbs={[{ name: 'Work', path: '/work' }, { name: 'Codex usage optimiser', path: '/work/codex-usage' }]}>
-  <main class="codex-page">
-    <a href="/work">← Work</a>
+  <article class="codex-page">
+    <a href="/work">← {indexLabel}</a>
     <header>
       <h1>Codex usage optimiser</h1>
       <p>How much would it cost to keep Codex coding? Explore subscription combinations and extra credits in New Zealand dollars.</p>
@@ -18,14 +22,14 @@ import CodexReportPreview from '../../components/CodexReportPreview.astro';
       <div class="codex-page__people">
         <h3>People behind the project</h3>
         <a class="codex-page__person" href="https://github.com/hamishburke" rel="noopener noreferrer">
-          <img src="https://github.com/hamishburke.png?size=96" width="48" height="48" alt="Hamish Burke's GitHub profile picture" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          <Image src={headshot} width={48} height={48} alt="" loading="lazy" />
           <span><strong>Hamish Burke</strong><small>Project maintainer</small></span>
         </a>
         <p>Contributor profiles will appear here only when people explicitly opt in. No usage reports have been published yet.</p>
       </div>
       <p><a href="https://github.com/hamishburke/codex-usage-benchmark">Source code and methodology on GitHub</a></p>
     </section>
-  </main>
+  </article>
 </Base>
 <style>
   .codex-page { padding-block: var(--hero-top-space) var(--section-space); }
@@ -37,7 +41,7 @@ import CodexReportPreview from '../../components/CodexReportPreview.astro';
   .codex-page__contribute p { color: var(--color-text-secondary); }
   .codex-page__people { margin-block: var(--spacing-10); }
   .codex-page__person { display: inline-flex; align-items: center; gap: var(--spacing-3); color: inherit; text-decoration: none; }
-  .codex-page__person img { border-radius: 50%; }
+  .codex-page__person :global(img) { object-fit: cover; border-radius: 50%; }
   .codex-page__person span { display: grid; }
   .codex-page__person small { color: var(--color-text-secondary); }
   .codex-page__people > p { font-size: var(--type-body-small); }

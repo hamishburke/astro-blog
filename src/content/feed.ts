@@ -141,6 +141,8 @@ export async function getFeedIndexCopy(): Promise<FeedIndexCopy> {
     emptyMessage: writing.emptyMessage,
     resetLabel: 'Show all',
     resultsLabel: 'entries',
+    searchLabel: 'Search',
+    indexLabel: 'Index',
     ...Object.fromEntries(Object.entries(combined).filter(([, value]) => value != null)),
   };
 }

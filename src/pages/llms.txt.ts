@@ -47,10 +47,10 @@ export const GET: APIRoute = async () => {
 This catalogue is generated from the same published content as the HTML pages. The canonical HTML pages are the primary sources. Project accounts describe what was built and measured; they are not claims of general expertise.`,
     `## Author and site
 - ${link('About', '/about')}
-- ${link('CV', '/cv')}
+- ${link('Academic CV', '/cv')}
 - ${link('Contact', '/contact')}
 - ${link('Home', '/')}
-- ${link('Work & Writing', '/work')}
+- ${link('Index', '/work')}
 - ${link('Reading', '/reading')}`,
     `## Projects\n${[
       ...stories.map((story) => [

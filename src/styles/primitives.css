@@ -24,8 +24,7 @@
   --control-height-md: 2.75rem;
   --control-height-lg: 3.25rem;
   --control-radius: var(--radius-sm);
-  /* Buttons are pills; fields keep the square corner of --control-radius. */
-  --button-radius: var(--radius-full);
+  --button-radius: var(--radius-lg);
   --control-ring: 2px solid var(--color-focus-ring);
   --control-transition:
     background-color var(--motion-duration-interaction) var(--easing-expressive),
@@ -224,7 +223,7 @@ details[open] > .btn--icon {
   appearance: none;
   background: transparent;
   border: 1px solid var(--color-stroke-control);
-  border-radius: var(--radius-full);
+  border-radius: var(--button-radius);
   color: var(--color-text-secondary);
   cursor: pointer;
   display: inline-flex;
@@ -235,19 +234,12 @@ details[open] > .btn--icon {
   gap: var(--spacing-2);
   line-height: 1;
   margin: 0;
-  min-block-size: 2rem;
+  min-block-size: var(--control-height-md);
   padding: 0 var(--spacing-3);
   position: relative;
   transition: var(--control-transition);
   user-select: none;
   white-space: nowrap;
-}
-/* The chip draws at 2rem but takes taps across 2.75rem. A chip group needs a
-   row gap of at least --spacing-3 so neighbouring hit areas do not overlap. */
-.chip::before {
-  content: '';
-  inset: calc((var(--control-height-md) - 2rem) / -2) 0;
-  position: absolute;
 }
 .chip:hover { border-color: var(--color-text-secondary); color: var(--color-text-primary); }
 .chip:active { transform: scale(0.97); }
@@ -356,4 +348,52 @@ textarea.input { line-height: 1.5; min-block-size: calc(var(--control-height-md)
   .btn:hover,
   .btn:active,
   .chip:active { transform: none; }
+}
+
+.project-switch {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: var(--spacing-4) 0;
+}
+.project-switch:hover, .project-switch[aria-expanded="true"] { color: var(--color-action); }
+.project-switch[aria-expanded="true"] { cursor: default; }
+
+.index-view {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font: inherit;
+  min-height: var(--control-height-md);
+  padding: 0;
+}
+.index-view:hover, .index-view[aria-pressed="true"] { color: var(--color-action); }
+.index-view[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
+.input.archive-search { max-width: 20rem; margin-inline-start: auto; }
+@media (max-width: 42rem) {
+  .input.archive-search { order: 1; max-width: none; width: 100%; }
+  .archive-search ~ output { margin-inline-start: auto; }
+}
+
+
+@media (min-width: 60rem) {
+  .project-switch { padding-block: var(--spacing-3); }
+}
+
+/* Longer labels must still fit a narrow screen at large text sizes. */
+.btn:not(.btn--icon) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  padding-block: var(--spacing-2);
 }

@@ -1,7 +1,7 @@
 export const SITE_URL = 'https://hamishburke.com';
 export const SITE_NAME = 'Hamish Burke';
 export const SITE_DESCRIPTION =
-  'Hamish Burke is a software developer in Wellington, New Zealand. Independent projects, client work, and notes on AI and software systems.';
+  'Hamish Burke builds software in Wellington, New Zealand.';
 export const SITE_AUTHOR = 'Hamish Burke';
 export const CONTACT_EMAIL = 'hamish@hamishburke.com';
 export const AGENT_EMAIL = 'elio@hamishburke.com';
@@ -14,7 +14,6 @@ export const SOCIAL_PROFILES = {
   instagram: 'https://instagram.com/hamishburke.studio',
 } as const;
 
-export const TWITTER_HANDLE = '@Slaymishh';
 export const LOCALE = 'en-NZ';
 /**
  * The id of the visually hidden "opens in a new tab" note Footer.astro renders

@@ -1,0 +1,33 @@
+---
+import { sectionLinks } from '../content/metadata';
+
+interface Props { html: string; title: string }
+const { html, title } = Astro.props;
+const links = sectionLinks(html);
+---
+
+{links.length >= 3 && (
+  <nav data-markdown-skip class="sections" aria-label={title}>
+    <ol>
+      {links.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+    </ol>
+  </nav>
+)}
+
+<style>
+  .sections { border-top: 1px solid var(--color-stroke-strong); }
+  ol { padding: 0; margin: 0; list-style: none; counter-reset: section; }
+  li { counter-increment: section; border-bottom: 1px solid var(--color-stroke-subtle); }
+  a {
+    align-items: baseline;
+    color: var(--color-text-secondary);
+    display: flex;
+    font-size: var(--type-label);
+    gap: var(--spacing-4);
+    line-height: 1.4;
+    padding-block: var(--spacing-3);
+    text-decoration: none;
+  }
+  a::before { content: counter(section, decimal-leading-zero); font-variant-numeric: tabular-nums; }
+  a:hover, a:focus-visible { color: var(--color-action); text-decoration: underline; }
+</style>

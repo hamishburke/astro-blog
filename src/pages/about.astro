@@ -1,13 +1,13 @@
 ---
-import { NEW_TAB_NOTE_ID } from '../site/config';
+import { NEW_TAB_NOTE_ID, SITE_NAME } from '../site/config';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import IconText from '../components/IconText.astro';
-import { getAboutPage } from '../content/queries';
+import { getAboutPage, getCvPage } from '../content/queries';
 import { portableTextToHtml } from '../content/portableText';
 import headshot from '../assets/images/headshot.jpg';
 
-const copy = await getAboutPage();
+const [copy, { academic }] = await Promise.all([getAboutPage(), getCvPage()]);
 const { background } = copy;
 const largeCopy = portableTextToHtml(copy.largeCopy);
 ---
@@ -21,11 +21,11 @@ const largeCopy = portableTextToHtml(copy.largeCopy);
   <article class="about">
     <section class="about__opening" aria-labelledby="about-heading">
       <div>
-        <h1 id="about-heading">{copy.heading}</h1>
-        <p>{copy.intro}</p>
+        <h1 id="about-heading">{SITE_NAME}</h1>
+        <p class="intro">{copy.intro}</p>
         {largeCopy && <Fragment set:html={largeCopy} />}
       </div>
-      <div class="about__portrait">
+      <figure class="about__portrait">
         <Image
           src={headshot}
           alt={copy.portraitAlt}
@@ -33,7 +33,8 @@ const largeCopy = portableTextToHtml(copy.largeCopy);
           sizes="(min-width: 48rem) 22rem, 100vw"
           loading="eager"
         />
-      </div>
+        <figcaption>{copy.heading}</figcaption>
+      </figure>
     </section>
 
     <section class="about__experiences">
@@ -67,12 +68,12 @@ const largeCopy = portableTextToHtml(copy.largeCopy);
             background.links.map((link) => (
               <a
                 href={link.href}
-                aria-label={link.ariaLabel}
+                aria-label={link.href === '/cv' ? undefined : link.ariaLabel}
                 target={link.external ? '_blank' : undefined}
                 aria-describedby={link.external ? NEW_TAB_NOTE_ID : undefined}
                 rel={link.external ? 'noopener noreferrer' : undefined}
               >
-                <IconText icon={link.external ? 'arrow-up-right' : 'arrow-right'}>{link.label}</IconText>
+                <IconText icon={link.external ? 'arrow-up-right' : 'arrow-right'}>{link.href === '/cv' ? academic.heading : link.label}</IconText>
               </a>
             ))
           }
@@ -102,7 +103,6 @@ const largeCopy = portableTextToHtml(copy.largeCopy);
     font-family: var(--font-body);
     font-size: var(--type-label);
     letter-spacing: var(--letter-spacing-wide);
-    text-transform: uppercase;
   }
 
   p,
@@ -114,11 +114,13 @@ const largeCopy = portableTextToHtml(copy.largeCopy);
   }
 
   .about__portrait {
-    border: 1px solid var(--color-stroke-subtle);
-    max-width: 22rem;
+    margin: 0;
+    max-width: 19rem;
     overflow: hidden;
   }
 
+  .about__opening .intro { font-size: var(--type-lead); color: var(--color-text-primary); line-height: 1.5; }
+  figcaption { margin-top: var(--spacing-3); color: var(--color-text-secondary); font-size: var(--type-label); }
   .about__portrait :global(img) {
     border-radius: 0;
     display: block;
@@ -160,7 +162,14 @@ const largeCopy = portableTextToHtml(copy.largeCopy);
   @media (min-width: 48rem) {
     .about__opening {
       gap: 5rem;
-      grid-template-columns: 1.5fr 1fr;
+      grid-template-columns: minmax(14rem, 19rem) minmax(0, 1fr);
+    }
+    .about__portrait { grid-column: 1; grid-row: 1; }
+    .about__background { display: grid; grid-template-columns: 19rem 1fr; gap: 5rem; }
+    .about__background h2, .about__label { margin-top: 0; }
+    .about__experiences h2 { margin-top: 0; }
+    .about__opening > div {
+      grid-column: 2;
     }
 
     .about__experiences {

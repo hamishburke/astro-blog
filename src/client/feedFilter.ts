@@ -27,7 +27,26 @@ export function initFeedFilter(): void {
   const entries = [...feed.querySelectorAll<HTMLElement>('[data-feed-entry]')];
   const years = [...feed.querySelectorAll<HTMLElement>('[data-feed-year]')];
   const empty = feed.querySelector<HTMLElement>('[data-feed-empty]');
-  const startHere = feed.querySelector<HTMLElement>('[data-start-here]');
+  const menu = feed.querySelector<HTMLDetailsElement>('.views');
+  const currentView = menu?.querySelector<HTMLElement>('[data-current-view]');
+  const close = () => {
+    if (!menu?.open) return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus({ preventScroll: true });
+  };
+  menu?.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+  if (menu) document.addEventListener('click', event => {
+    if (!menu.contains(event.target as Node)) menu.open = false;
+  });
+  const search = feed.querySelector<HTMLInputElement>('[data-search]');
+  const count = feed.querySelector<HTMLOutputElement>('[data-count]');
+  const index = entries.map(entry => ({
+    entry, text: entry.textContent?.toLowerCase().replace(/\s+/g, ' ') ?? '',
+  }));
+  const readSearch = () => {
+    if (search) search.value = new URL(window.location.href).searchParams.get('q') ?? '';
+  };
+  readSearch();
   const defaultType = feed.dataset.defaultType === 'writing' ? 'writing' : 'all';
   const readState = (): FeedView => {
     const url = new URL(window.location.href);
@@ -37,11 +56,22 @@ export function initFeedFilter(): void {
 
   const apply = (push: boolean): void => {
     for (const view of views) {
+      if (currentView && view.dataset.feedView === state) currentView.textContent = view.textContent;
       view.setAttribute('aria-pressed', String(view.dataset.feedView === state));
     }
     let visible = 0;
-    for (const entry of entries) {
-      const show = matchesFeedFilter(entry.dataset.feedType ?? '', state, !!entry.dataset.associatedWork);
+    const query = search?.value.trim() ?? '';
+    const words = query.toLowerCase().split(/\s+/);
+    const matches = index.filter(({ text }) => words.every(word => text.includes(word)));
+    const urls = new Set(matches.map(({ entry }) => entry.dataset.entryUrl));
+    const hits = new Set(matches.map(({ entry }) => entry));
+    for (const { entry } of index) {
+      // An excerpt can match even when its parent project doesn't. In that
+      // case expose the matching article directly in the combined view.
+      const owner = entry.dataset.associatedWork;
+      const grouped = !!owner && (!query || urls.has(owner));
+      const show = matchesFeedFilter(entry.dataset.feedType ?? '', state, grouped)
+        && hits.has(entry);
       entry.hidden = !show;
       if (show) visible += 1;
     }
@@ -49,11 +79,12 @@ export function initFeedFilter(): void {
       year.hidden = !year.querySelector('[data-feed-entry]:not([hidden])');
     }
     if (empty) empty.hidden = visible > 0;
-    // The pinned band introduces the whole index, so it goes once a view is chosen.
-    if (startHere) startHere.hidden = state !== 'all';
+    if (count) count.value = String(visible);
     const current = new URL(window.location.href);
     // Keep the local writing fallback consistent with its edge redirect.
     current.pathname = '/work';
+    if (query) current.searchParams.set('q', query);
+    else current.searchParams.delete('q');
     const next = feedFilterUrl(current, state);
     if (push) history.pushState(null, '', next);
     else history.replaceState(null, '', next);
@@ -62,11 +93,14 @@ export function initFeedFilter(): void {
   for (const view of views) view.addEventListener('click', () => {
     const type = view.dataset.feedView;
     if (type !== 'all' && type !== 'work' && type !== 'writing') return;
+    close();
     if (state === type) return;
     state = type;
     apply(true);
   });
+  search?.addEventListener('input', () => apply(false));
   window.addEventListener('popstate', () => {
+    readSearch();
     state = readState();
     apply(false);
   });

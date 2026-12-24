@@ -1,9 +1,8 @@
 ---
 import PageHeader from './PageHeader.astro';
 import FeedList from './FeedList.astro';
-import StartHere from './StartHere.astro';
 import { associateFeed, type FeedEntry } from '../content/feed';
-import type { FeedIndexCopy, WorkStory } from '../content/types';
+import type { FeedIndexCopy } from '../content/types';
 import { matchesFeedFilter, type FeedView } from '../client/feedFilter';
 
 interface Props {
@@ -11,10 +10,8 @@ interface Props {
   copy: FeedIndexCopy;
   defaultType?: FeedView;
   mode?: 'flat' | 'chronological';
-  featured?: WorkStory[];
-  featuredLabel?: string;
 }
-const { entries, copy, defaultType = 'all', mode = 'chronological', featured = [], featuredLabel } = Astro.props;
+const { entries, copy, defaultType = 'all', mode = 'chronological' } = Astro.props;
 const visibleCount = (mode === 'flat' ? associateFeed(entries) : entries.map(entry => ({ entry, associatedWork: undefined })))
   .filter(row => matchesFeedFilter(row.entry.type, defaultType, !!row.associatedWork)).length;
 const views = [
@@ -25,21 +22,21 @@ const views = [
 ---
 
 <div id="feed-index" data-default-type={defaultType}>
-  <PageHeader headline={copy.hero.headlineLines} intro={copy.hero.intro} measure="regular" />
-  {
-    featured.length > 0 && (
-      <div data-start-here>
-        <StartHere stories={featured} label={featuredLabel} />
-      </div>
-    )
-  }
+  <PageHeader headline={copy.indexLabel} intro={copy.hero.intro} measure="regular" />
   <div class="feed-controls" data-feed-controls hidden role="group" aria-label={copy.typeFilterLabel}>
-    {views.map((view) => (
-      <button class="chip" type="button" data-feed-view={view.type}
-        aria-pressed={view.type === defaultType} aria-controls="feed-list">{view.label}</button>
-    ))}
+    <details class="views">
+      <summary><span data-current-view>{copy.allLabel}</span></summary>
+      <div>
+        {views.map((view) => (
+          <button class="index-view" type="button" data-feed-view={view.type}
+            aria-pressed={view.type === defaultType} aria-controls="feed-list">{view.label}</button>
+        ))}
+      </div>
+    </details>
+    <input class="input archive-search" type="search" aria-label={copy.searchLabel} placeholder={copy.searchLabel} data-search aria-controls="feed-list" />
+    <output data-count aria-live="polite" aria-label={copy.resultsLabel}>{visibleCount}</output>
   </div>
-  <FeedList entries={entries} copy={copy} id="feed-list" mode={mode} defaultType={defaultType} />
+  <FeedList entries={entries} id="feed-list" mode={mode} defaultType={defaultType} />
   <p class="feed-empty" data-feed-empty hidden={visibleCount > 0} role="status">{copy.emptyMessage}</p>
 </div>
 
@@ -47,8 +44,31 @@ const views = [
   .feed-controls {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--spacing-4);
-    padding-block: var(--spacing-6);
+    align-items: center;
+    gap: var(--spacing-2) var(--spacing-5);
+    padding-bottom: var(--spacing-4);
+    border-bottom: 1px solid;
+  }
+  .views { position: relative; }
+  summary { cursor: pointer; padding-block: var(--spacing-3); min-width: 6rem; }
+  .views div {
+    position: absolute;
+    display: grid;
+    justify-items: start;
+    z-index: 1;
+    background: var(--color-bg-raised);
+    padding: var(--spacing-2) var(--spacing-6);
+    border: 1px solid var(--color-stroke-control);
+  }
+  output { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+  @media (min-width: 60rem) {
+    #feed-index :global(.page-header) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--spacing-8);
+      align-items: center;
+    }
+    #feed-index :global(.page-header__intro) { margin: 0; }
   }
   .feed-empty { color: var(--color-text-secondary); padding-block: var(--spacing-16); text-align: center; }
 </style>

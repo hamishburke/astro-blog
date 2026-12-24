@@ -70,7 +70,7 @@ a prerendered page negotiates a format it cannot decide for itself.
   Missing work-story tags inherit the unique topics of linked artifacts;
   an explicit empty array opts out. Single-entry topics are retained too.
   `FeedList.astro` defaults to UTC year groups for tag archives. Ranked index
-  routes opt into a flat ordered stream, retaining WorkCard and writing rows.
+  routes opt into a flat ordered stream, using FeedRow for every entry.
 - Site constants and canonical helpers: `src/site/config.ts`
 
 ## Editorial portfolio value
@@ -104,12 +104,16 @@ rows ship hidden in All HTML and become full rows in Writing. The writing
 fallback ships writing rows visible and projects hidden without JavaScript.
 Associations use only supplied entries, so absent parents leave writing independent.
 Chronological tag archives and raw chronological/RSS helpers remain ungrouped.
-Collection metadata excludes rows hidden in the default view. Filters only hide entries.
+Collection metadata excludes rows hidden in the default view. The enhanced index filters the same static rows by type and by all
+space-separated terms in the local search field. The URL keeps the search in
+`q`, replacing the current entry on typing and pushing history on view changes.
+The optional Studio label is `workIndexPage.combined.searchLabel`. No search
+request is sent. Topic archives remain chronological.
 
 The homepage selects up to five assessed work stories scoring at least 70,
 including older work. Only when none qualify does it validate and use curated
 featured slugs. The writing insert ranks independent writing, excluding artifacts
-of selected stories, with the existing curated entry/blurb as its empty fallback.
+of selected stories, and is omitted if none qualify.
 The selected title, href, excerpt and type drive both the insert and metadata.
 The work index has no manually pinned band or calculator spotlight.
 Studio offers an additional highest-value ordering. No visitor UI displays scores
@@ -117,35 +121,16 @@ or reasons.
 
 ## Page widths
 
-The default shell remains 70rem. Visual pages can opt into `Base`’s `fluid`
-shell, capped at 110rem with responsive side gutters; its header and footer
-share that width. The homepage uses one case study per row. Below 64rem the
-cover and description stack; above it they share a 2:1 row. Writing and reading
-remain between the same stories, and prose has its own line-length limits.
-The homepage opening fills the first small viewport below the sticky header,
-with vertically centred content. Its minimum height allows short screens and
-enlarged text to grow naturally rather than clipping the introduction.
-With JavaScript enabled, the opening starts with the HB mark centred.
-`src/client/nameMorph.ts` separates and straightens its two pieces before
-reshaping them into the initials. The other letters follow individually authored
-pen routes from `src/site/nameMotion.ts`, then hand over to regular Geist HTML
-type after 2.65 seconds. `src/site/namePaths.ts` contains outlines extracted from
-the bundled font. Input or resizing completes the motion immediately. The
-interruption listeners are installed before fonts finish loading; restored
-scroll positions, fragment links and an already revealed introduction skip
-the logo sequence. Hiding or leaving the page completes both opening states
-so returning cannot resume a partial mark. Changes to reduced motion reveal
-the introduction immediately; resizing cancels any active name relocation.
-The first click, key press, tap or scroll reveals the introduction once;
-`src/client/heroReveal.ts` animates the name between its two positions. A first
-downward wheel gesture at the top holds scrolling once for 400ms while the
-name and introduction settle. Held deltas are discarded, never replayed. The
-capture listener runs before the shell's wheel smoother and is removed on
-release. Keyboard, touch, reversing direction, modified gestures, nested scroll
-regions, resize and reduced motion bypass or interrupt the hold. Returning to
-the top or restoring a scrolled page cannot trigger another hold.
-Small screens keep the stacked layout. Reduced motion
-reveals immediately, and without JavaScript the complete introduction is shown.
+Both shells cap content at 75rem. Home uses a two-column gallery from 60rem,
+with an inline accordion below that. The City opens first if selected. The
+ranked set stays intact. The independent story joins the same selector in third position, using the associated project cover when available. Reading follows.
+Without script every linked story and summary remains available. gallery.ts
+enhances headings into buttons, keeps one preview open and initialises media.
+The HB paths slide together and a short diagonal CSS reveal exposes the
+actual typeset name. Reduced motion skips both. No script or font measuring is
+needed. Narrow screens and coarse pointers require explicit inline playback.
+The shared Index uses combined.indexLabel. A native disclosure holds the
+optional type views and every story returns to the mixed index.
 
 ## Invariants
 
@@ -188,10 +173,10 @@ script, and `Base.astro` hashes that exact constant into `script-src` with
 `is:inline set:html` script by itself, so that call is load-bearing; `Base.astro`
 throws if `security.csp` is ever turned off. Everything else is a bundled module,
 covered by `'self'`.
-The same boot script marks scripting as enabled before first paint, so the
-homepage can hide its introduction initially without a flash or a second inline
-script. Its reveal uses class/data selectors and the Web Animations API, never
-an inline style attribute.
+Home's intro is always visible. Secondary navigation and interactive PDF
+controls use data-markdown-skip to keep the generated twins free of duplicated
+covers, in-page links and loading messages. The direct PDF link stays visible.
+A search can expose a linked piece on its own if its parent does not match.
 
 **No syntax highlighter.** Shiki emits inline styles, so
 `markdown: { syntaxHighlight: false }` is set and code blocks render as plain
@@ -223,8 +208,7 @@ label. A work story link carries a `kind`; the work card finds the source code
 link by `kind === 'source'`, never by its label.
 
 **One icon registry.** Every icon is a path list in `src/components/icons.ts`
-rendered by `Icon.astro`. The logo and its temporary homepage name morph are
-the only other SVGs.
+rendered by `Icon.astro`. The logo is the only other SVG.
 
 **One JSON-LD graph per page.** `src/site/seo.ts` builds it; no page adds its
 own. It always contains a `Person`, a `WebSite` and a page node with stable URL
@@ -268,13 +252,7 @@ If the header grows, change that token with it.
 - **The page is an ordinary scrolling document.** A WebGL page-fold effect once
   owned the scroll container and forced capture-phase listeners; it was removed
   on 2026-08-18. Bind scroll handlers to `window`.
-  `src/client/wheelScroll.ts`, initialised through the shell, eases coarse
-  vertical wheel steps over 140ms using the native window scroll position.
-  Small or fractional pixel deltas and horizontal gestures remain native;
-  device detection is a conservative heuristic. Touch, keyboard, modified
-  wheel events, nested scroll regions and reduced motion bypass smoothing.
-  Other input or an external scroll-position change cancels pending motion.
-  Hiding the tab also cancels pending movement before it can resume on return.
+  Scrolling is native across all input devices.
 - **`src/content/images.ts` derives its image builder from the asset URL**, not
   from the Sanity client, because the client imports `astro:env/server` and the
   test runner cannot resolve that. A Sanity asset URL carries its project and
@@ -324,10 +302,12 @@ If the header grows, change that token with it.
   between loads paints nothing, and over the page canvas that reads as a white
   flash while scrolling, so the poster is rendered as a real `<img>` in the
   frame and the clip is layered over it: the still sets the frame's height and
-  is what shows whenever the clip has no frame to paint. The clip preloads
-  metadata so its first play does not start from nothing.
-- **`pdfjs-dist` comes from npm** and fetches report PDFs straight from the
-  Sanity CDN, which sends CORS headers for this origin. Its worker is imported
+  is what shows whenever the clip has no frame to paint. Clips load on demand.
+- **`pdfjs-dist` comes from npm** and loads a same-origin static copy from
+  `/media/reports/<asset>.pdf`. Sanity direct downloads work but cross-origin
+  fetches may return 403. The build deduplicates published Sanity file URLs
+  and checks the PDF signature and byte size. Direct links and structured
+  metadata retain the upstream URL. Its worker is imported
   with `?url`, so it is a hashed asset under `/_astro` and satisfies
   `worker-src 'self'`. Its 100% zoom fits the page to the container width;
   larger scales grow the canvas inside a keyboard-focusable scroll region.
@@ -357,3 +337,10 @@ If the header grows, change that token with it.
   constant time; a request without it gets a 401.
 - Never commit secrets. `RESEND_API_KEY` and `NOTIFICATION_FROM` live in SSM
   Parameter Store, and read through `src/server/secrets.ts`.
+
+## Story navigation
+
+Case studies and posts use a shared reading column. SectionLinks extracts the
+existing top-level h2 anchors from rendered HTML at build time for pieces with
+at least three sections. Links therefore follow the renderer's own slug and
+duplicate handling. Project artifacts sit beside the opening, before the story.

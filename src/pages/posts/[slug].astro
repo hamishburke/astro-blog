@@ -1,4 +1,6 @@
 ---
+import SectionLinks from '../../components/SectionLinks.astro';
+import { getFeedIndexCopy } from '../../content/feed';
 import Base from '../../layouts/Base.astro';
 import ArticleHeader from '../../components/ArticleHeader.astro';
 import PostEmbed from '../../components/PostEmbed.astro';
@@ -31,6 +33,7 @@ const { minutes } = readingTime(markdownToPlainText(post.markdownBody));
 const related = await getRelated({ type: 'post', slug: post.slug, tags: post.tags, related: post.related });
 const { entryLabels } = await getSiteSettings();
 const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : undefined;
+const { indexLabel } = await getFeedIndexCopy();
 ---
 
 <Base
@@ -51,8 +54,8 @@ const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : un
       lede={post.excerpt}
       meta={[formatFullDate(post.publishedAt), `${minutes} ${entryLabels.readingTimeSuffix}`]}
       tags={post.tags}
-      backHref="/work?type=writing"
-      backLabel={entryLabels.allWritingLabel}
+      backHref="/work"
+      backLabel={indexLabel}
     />
 
     {
@@ -70,24 +73,21 @@ const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : un
       )
     }
 
-    <div class="prose article__body">
-      {
-        segments.map((segment) => segment.type === 'component'
-          ? <PostEmbed name={segment.name} />
-          : <Fragment set:html={segment.html} />)
-      }
+    <div class="story-layout">
+      <div class="story-index"><SectionLinks html={html} title={post.title} /></div>
+      <div class="prose article__body">
+        {
+          segments.map((segment) => segment.type === 'component'
+            ? <PostEmbed name={segment.name} />
+            : <Fragment set:html={segment.html} />)
+        }
+      </div>
     </div>
-
     <RelatedList entries={related} />
   </article>
 </Base>
 
 <style>
-  .article {
-    margin-inline: auto;
-    max-width: var(--reading-width);
-  }
-
   .article__cover {
     border: 1px solid var(--color-stroke-subtle);
     margin-top: var(--spacing-10);
@@ -101,7 +101,5 @@ const ogImage = post.coverImage ? sanitySrcSet(post.coverImage, [1200]).src : un
     width: 100%;
   }
 
-  .article__body {
-    margin-top: var(--spacing-10);
-  }
+  .article__body > :global(:first-child) { margin-top: 0; }
 </style>

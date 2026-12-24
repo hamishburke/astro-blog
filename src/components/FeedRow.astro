@@ -1,0 +1,92 @@
+---
+import { NEW_TAB_NOTE_ID } from '../site/config';
+import SanityImage from './SanityImage.astro';
+import IconText from './IconText.astro';
+import IntroductionText from './IntroductionText.astro';
+import EntryTags from './EntryTags.astro';
+import { getSiteSettings } from '../content/queries';
+import type { Cover, WritingEntry } from '../content/types';
+import type { FeedEntry } from '../content/feed';
+
+interface Props {
+  entry: FeedEntry;
+  heading: 'h2' | 'h3';
+  parentCover?: Cover;
+  linkedWriting?: WritingEntry[];
+}
+
+const { entry, heading: Heading, parentCover, linkedWriting = [] } = Astro.props;
+const { href, tags } = entry;
+const { entryLabels } = await getSiteSettings();
+const story = entry.type === 'work' ? entry.story : undefined;
+const title = entry.type === 'work' ? entry.story.title : entry.writing.title;
+const summary = entry.type === 'work' ? entry.story.introduction : entry.writing.excerpt;
+const image = entry.type === 'writing' ? entry.writing.coverImage : undefined;
+const cover = story?.cover ?? parentCover;
+const thumbnail = image ?? (cover?.kind === 'image' ? cover.image : undefined);
+const repo = story?.links.find(link => link.kind === 'source');
+const titleId = `entry-${href.replaceAll('/', '-')}`;
+const repoId = `${titleId}-source`;
+---
+
+<article class="entry-row">
+  <div class="entry-row__visual">
+    {thumbnail && (
+      <a href={href} tabindex="-1" aria-labelledby={titleId}>
+        <SanityImage image={thumbnail} alt="" widths={[160, 320, 480]} sizes="(min-width: 48rem) 10rem, 5rem" />
+      </a>
+    )}
+    <slot />
+  </div>
+  <div class="entry-row__content">
+    <Heading class="entry-title"><a href={href} id={titleId}>{title}</a></Heading>
+    <EntryTags tags={tags} />
+    {repo && (
+      <a href={repo.href} class="entry-row__repo" id={repoId}
+        target="_blank" aria-describedby={NEW_TAB_NOTE_ID}
+        rel="noopener noreferrer" aria-labelledby={`${repoId} ${titleId}`}>
+        <IconText icon="arrow-up-right">{entryLabels.sourceCodeLabel}</IconText>
+      </a>
+    )}
+  </div>
+  <div class="entry-row__summary">
+    <p><IntroductionText text={summary} link={story?.introductionLink} /></p>
+    {linkedWriting.length > 0 && (
+      <ul class="entry-row__writing">
+        {linkedWriting.map(link => <li><a href={link.href}>{link.title}</a></li>)}
+      </ul>
+    )}
+  </div>
+</article>
+
+<style>
+  .entry-row {
+    display: grid;
+    gap: var(--spacing-3) var(--spacing-5);
+    grid-template-columns: 5rem minmax(0, 1fr);
+    padding-block: var(--spacing-6);
+    overflow-wrap: anywhere;
+  }
+  .entry-row__visual a { display: block; }
+  .entry-row__visual :global(img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: top;
+    border: 1px solid var(--color-stroke-subtle);
+    margin-bottom: var(--spacing-2);
+  }
+  .entry-title { font-size: var(--type-heading-3); margin: 0; line-height: 1.16; font-weight: 550; }
+  .entry-title a { color: inherit; text-decoration: none; }
+  .entry-title a:hover { color: var(--color-action); }
+  .entry-row__repo { display: inline-block; font-size: var(--type-label); padding-top: var(--spacing-2); text-decoration: none; }
+  .entry-row__repo:hover { text-decoration: underline; }
+  .entry-row__summary { grid-column: 1 / -1; }
+  .entry-row__summary p { margin: 0; line-height: 1.5; }
+  .entry-row__writing { margin: var(--spacing-3) 0 0; padding: 0; list-style: none; font-size: var(--type-label); }
+  @media (min-width: 48rem) {
+    .entry-row { grid-template-columns: minmax(7rem, 10rem) minmax(0, 0.9fr) minmax(0, 1.35fr); gap: var(--spacing-8); }
+    .entry-row__summary { grid-column: 3; }
+  }
+</style>
